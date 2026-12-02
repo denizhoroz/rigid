@@ -2,32 +2,36 @@
 
 - [X]  AGENTS.md
 - [X]  config.yaml
-- [ ]  README.md
-- [ ]  PROJECT.md
-- [ ]  ROADMAP.md
-- [ ]  STATUS.md
+- [X]  README.md
+- [X]  PROJECT.md
+- [X]  ROADMAP.md
+- [ ]  SKILL.md
 - [ ]  spec/
-- [ ]  design/
-- [ ]  DESIGN.md
-- [ ]  areas/
-- [ ]  architecture/
-- [ ]  ARCHITECTURE.md
-- [ ]  CONVENTIONS.md
-- [ ]  areas/
+
+  - [ ]  design/
+    - [ ]  DESIGN.md
+    - [ ]  areas/
+  - [ ]  architecture/
+    - [ ]  ARCHITECTURE.md
+    - [ ]  CONVENTIONS.md
+    - [ ]  areas/
 - [ ]  issues/
-- [ ]  backlog/
-- [ ]  todo/
-- [ ]  in-progress/
-- [ ]  in-review/
-- [ ]  completed/
-- [ ]  archived/
+
+  - [ ]  backlog/
+  - [ ]  todo/
+  - [ ]  in-progress/
+  - [ ]  in-review/
+  - [ ]  completed/
+  - [ ]  archived/
 - [ ]  docs/
-- [ ]  resource/
-- [ ]  drafts/
-- [ ]  permanent/
+
+  - [ ]  resources/
+  - [ ]  drafts/
+  - [ ]  permanent/
 - [ ]  forms/
-- [ ]  open/
-- [ ]  applied/
+
+  - [ ]  open/
+  - [ ]  applied/
 
 ---
 
@@ -36,3 +40,4 @@
 - option to disable ai completely
 - git compat
 - Research (docs/) -> Plan (forms/) -> Split (issues/)
+- embedded skills and documentation `rig book`

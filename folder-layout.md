@@ -10,7 +10,7 @@ example-project/
 |-- README.md				# will act as a table of contents to redirect agents to other files, automatically created no manual change
 |-- PROJECT.md				# project's most general overview file, empty and manually changed
 |-- ROADMAP.md				# project's roadmap and milestones, fields are created automatically, manually edited
-|-- STATUS.md				# shows general progress, phases especially, no specific logs, automatically updated no manual change
+|-- SKILL.md				# teaches the agent how to use the tool
 |-- spec/
 |--- design/				# project's general and specific design decisions
 |---- DESIGN.md				# design file for general
@@ -27,7 +27,7 @@ example-project/
 |--- completed/				# completed issues
 |--- archived/				# archived issues
 |-- docs/
-|--- resource/				# researched information imported here
+|--- resources/				# researched information imported here
 |--- drafts/				# files started writing goes here, changes over time
 |--- permanent/				# complete written files goes here 
 |-- forms/					# decision forms to be grilled by the user

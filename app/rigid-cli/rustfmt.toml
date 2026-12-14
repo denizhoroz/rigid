@@ -1,0 +1,7 @@
+# Google Rust style guide: https://google.github.io/styleguide/rustguide.html
+max_width = 100
+# The guide also asks for these; they are nightly-only, so stable rustfmt would ignore them
+# with a warning on every run. Enable them if the project moves to nightly rustfmt:
+# hex_literal_case = "Lower"
+# format_macro_matchers = true
+# imports_granularity = "Module"

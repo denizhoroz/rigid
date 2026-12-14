@@ -1,0 +1,126 @@
+//! Finds the workspace that commands work on, and the names and files inside it.
+
+use std::env;
+use std::fs;
+use std::io::{self, ErrorKind};
+use std::path::{Path, PathBuf};
+
+/// Doc folders under `.project/docs/`, in listing order. `assets/` holds files, not docs.
+pub const DOC_FOLDERS: &[&str] = &["resources", "drafts", "permanent"];
+
+/// Returns the `.project/` folder of the current folder or its nearest parent, the way git
+/// finds `.git/`.
+pub fn find() -> io::Result<PathBuf> {
+    let current_dir = env::current_dir()?;
+    current_dir
+        .ancestors()
+        .map(|dir| dir.join(".project"))
+        .find(|project| project.is_dir())
+        .ok_or_else(|| {
+            io::Error::new(
+                ErrorKind::NotFound,
+                "no .project/ here or in any parent folder; run `rig init` first",
+            )
+        })
+}
+
+/// Checks a doc or form name. Accepts `auth-flow` or `auth-flow.md` and returns `auth-flow`.
+/// Rejects anything but a plain file name, so `../../ROADMAP` or `C:/x` can never reach a
+/// file outside its folder.
+pub fn item_name(name: &str) -> io::Result<&str> {
+    let name = name.strip_suffix(".md").unwrap_or(name);
+    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("invalid name {name:?}: use a file name like auth-flow"),
+        ));
+    }
+    Ok(name)
+}
+
+/// Fails if a doc or form already uses `name`: names are unique across `docs/` and `forms/`.
+pub fn check_name_free(project: &Path, name: &str) -> io::Result<()> {
+    let taken: Option<String> = DOC_FOLDERS
+        .iter()
+        .map(|folder| format!("docs/{folder}/{name}.md"))
+        .chain([format!("forms/{name}.md")])
+        .find(|path| project.join(path).exists());
+    match taken {
+        Some(path) => Err(io::Error::new(
+            ErrorKind::AlreadyExists,
+            format!("{path} already exists; doc and form names must be unique"),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Returns the `.md` files directly in `dir`, sorted. A missing folder has none.
+pub fn md_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.is_file() && path.extension().is_some_and(|extension| extension == "md") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// Returns the `.md` files in `dir` and all its subfolders, sorted. A missing folder has none.
+pub fn md_files_deep(dir: &Path) -> io::Result<Vec<PathBuf>> {
+    let mut files = md_files(dir)?;
+    if dir.is_dir() {
+        for entry in fs::read_dir(dir)? {
+            let path = entry?.path();
+            if path.is_dir() {
+                files.extend(md_files_deep(&path)?);
+            }
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// Returns `path` relative to `.project/`, with `/` on every platform.
+pub fn relative_path(project: &Path, path: &Path) -> String {
+    path.strip_prefix(project)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .replace('\\', "/")
+}
+
+/// Returns the file name of `path` without `.md`.
+pub fn stem(path: &Path) -> String {
+    path.file_stem()
+        .expect("md_files returns only files named *.md")
+        .to_string_lossy()
+        .into_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_must_be_plain_file_names() {
+        assert_eq!(item_name("auth-flow.md").unwrap(), "auth-flow");
+        for bad in [
+            "",
+            ".md",
+            "../../ROADMAP",
+            "a/b",
+            "a\\b",
+            "C:/x",
+            "C:x",
+            ".hidden",
+        ] {
+            assert!(item_name(bad).is_err(), "{bad:?} must be rejected");
+        }
+    }
+}

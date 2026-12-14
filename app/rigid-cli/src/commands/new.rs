@@ -1,0 +1,37 @@
+//! `rig new <name> [path]`: creates a folder named `name` with the `.project/` workspace inside.
+
+use std::fs;
+use std::io::{self, ErrorKind};
+use std::path::Path;
+
+use super::init;
+
+/// Creates `path/name` (`path` defaults to the current folder) and its missing parents,
+/// then the workspace inside it.
+pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
+    // A name is one folder: no separators, no `.` or `..`.
+    if Path::new(name).file_name() != Some(name.as_ref()) {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("{name} is not a valid project name; pass the parent folder as [path]"),
+        ));
+    }
+    let path = &path.unwrap_or(Path::new(".")).join(name);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    // `create_dir`, not `create_dir_all`: an existing folder is an error, not reused.
+    fs::create_dir(path).map_err(|e| match e.kind() {
+        ErrorKind::AlreadyExists => io::Error::new(
+            e.kind(),
+            format!(
+                "{} already exists; run `rig init` inside it instead",
+                path.display()
+            ),
+        ),
+        _ => e,
+    })?;
+    let created = init::create(path)?;
+    println!("Created {} ({} files)", path.display(), created.files);
+    Ok(())
+}

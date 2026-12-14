@@ -38,6 +38,18 @@ struct Form<'a> {
 }
 
 #[derive(Template)]
+#[template(path = "issue.md")]
+struct Issue<'a> {
+    id: &'a str,
+    title: &'a str,
+    kind: &'a str,
+    priority: &'a str,
+    author: &'a str,
+    created_at: String,
+    github: bool,
+}
+
+#[derive(Template)]
 #[template(path = "form-question.md")]
 struct FormQuestion<'a> {
     number: usize,
@@ -176,6 +188,25 @@ pub fn form(name: &str, context: &str, author: &str) -> io::Result<String> {
     })
 }
 
+/// A new local issue. `kind` is task, bug or feature, and decides the sections.
+pub fn issue(
+    id: &str,
+    title: &str,
+    kind: &str,
+    priority: &str,
+    author: &str,
+) -> io::Result<String> {
+    render(&Issue {
+        id,
+        title,
+        kind,
+        priority,
+        author,
+        created_at: now_utc(),
+        github: false,
+    })
+}
+
 /// One question block. Choices get letters A, B, C...; `Other:` gets the next one.
 pub fn form_question(
     number: usize,
@@ -237,7 +268,7 @@ fn title_from(name: &str) -> String {
 
 /// Returns an empty string unchanged (YAML null). Anything else is double-quoted, so values
 /// like `Auth: flow` or `#app` stay strings.
-fn yaml(value: String) -> String {
+pub fn yaml(value: String) -> String {
     if value.is_empty() {
         return value;
     }
@@ -257,7 +288,7 @@ fn yaml(value: String) -> String {
 }
 
 /// Returns the current time as `2026-12-04T10:15:00Z`.
-fn now_utc() -> String {
+pub fn now_utc() -> String {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since_epoch| since_epoch.as_secs());

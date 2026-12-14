@@ -5,6 +5,8 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use serde::de::DeserializeOwned;
+
 /// Doc folders under `.project/docs/`, in listing order. `assets/` holds files, not docs.
 pub const DOC_FOLDERS: &[&str] = &["resources", "drafts", "permanent"];
 
@@ -59,6 +61,29 @@ pub fn check_name_free(project: &Path, name: &str) -> io::Result<()> {
         )),
         None => Ok(()),
     }
+}
+
+/// True for an issue ID: `i-` and 4 characters from `a-z0-9`, like `i-g3js`.
+pub fn is_issue_id(name: &str) -> bool {
+    name.strip_prefix("i-").is_some_and(|rest| {
+        rest.len() == 4
+            && rest
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    })
+}
+
+/// Reads the YAML frontmatter between the leading `---` lines. A file without frontmatter
+/// gives the default.
+pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, yaml_serde::Error> {
+    let Some(rest) = text
+        .strip_prefix("---\n")
+        .or_else(|| text.strip_prefix("---\r\n"))
+    else {
+        return Ok(T::default());
+    };
+    let end = rest.find("\n---").map_or(0, |i| i + 1);
+    yaml_serde::from_str(&rest[..end])
 }
 
 /// Returns the `.md` files directly in `dir`, sorted. A missing folder has none.

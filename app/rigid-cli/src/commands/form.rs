@@ -39,6 +39,12 @@ pub fn run(command: FormCommand) -> io::Result<()> {
 fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result<()> {
     use std::io::Write;
 
+    if workspace::is_issue_id(name) {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("{name} looks like an issue ID; pick another form name"),
+        ));
+    }
     workspace::check_name_free(project, name)?;
     let text = templater::form(name, context, author)?;
     let path = project.join("forms").join(format!("{name}.md"));

@@ -558,3 +558,157 @@ fn map_rejects_bad_input() {
         assert_eq!(rig(&dir, args).status.code(), Some(2), "{args:?}");
     }
 }
+
+/// Returns the ID that `rig issue new` printed: `Created i-xxxx in issues/backlog/`.
+fn created_id(stdout: &str) -> String {
+    stdout.split_whitespace().nth(1).unwrap().to_string()
+}
+
+#[test]
+fn issue_lifecycle_new_set_move_comment_archive() {
+    let dir = fresh_dir("issue");
+    ok(rig(&dir, &["init"]));
+    let issues = dir.join(".project/issues");
+    ok(rig(
+        &dir,
+        &[
+            "form",
+            "new",
+            "provider",
+            "--context",
+            "c",
+            "--author",
+            "agent",
+        ],
+    ));
+
+    let a = created_id(&ok(rig(
+        &dir,
+        &[
+            "issue",
+            "new",
+            "Login: page",
+            "--type",
+            "bug",
+            "--author",
+            "agent",
+            "--blocked-by",
+            "provider",
+            "--label",
+            "auth",
+            "ui",
+        ],
+    )));
+    let b = created_id(&ok(rig(
+        &dir,
+        &[
+            "issue",
+            "new",
+            "Auth flow",
+            "--type",
+            "feature",
+            "--author",
+            "agent",
+            "--priority",
+            "high",
+        ],
+    )));
+    assert_ne!(a, b);
+    let text = fs::read_to_string(issues.join(format!("backlog/{a}.md"))).unwrap();
+    assert!(
+        text.contains(&format!("id: {a}\ntitle: \"Login: page\"\ntype: bug")),
+        "{text}"
+    );
+    assert!(text.contains("labels: [\"auth\", \"ui\"]\n"), "{text}");
+    assert!(text.contains("blocked_by: [\"provider\"]  "), "{text}");
+    assert!(
+        text.contains("## What happened") && !text.contains("github:"),
+        "{text}"
+    );
+
+    let listed = ok(rig(&dir, &["issue", "list", "--label", "auth"]));
+    assert_eq!(
+        listed.trim(),
+        format!("{a}  backlog      bug      medium  Login: page")
+    );
+
+    // Blocked issues do not start; deleting the form unblocks them.
+    ok(rig(&dir, &["issue", "move", &a, "todo"]));
+    assert!(
+        failed(rig(&dir, &["issue", "move", &a, "in-progress"])).contains("blocked by provider")
+    );
+    ok(rig(&dir, &["form", "delete", "provider"]));
+    ok(rig(&dir, &["issue", "move", &a, "in-progress"]));
+    assert!(failed(rig(&dir, &["issue", "move", &a, "completed"])).contains("cannot move"));
+    ok(rig(&dir, &["issue", "move", &a, "in-review"]));
+    ok(rig(
+        &dir,
+        &[
+            "issue",
+            "comment",
+            &a,
+            "Fails on mobile.",
+            "--author",
+            "deniz",
+        ],
+    ));
+    ok(rig(&dir, &["issue", "move", &a, "in-progress"]));
+    let text = fs::read_to_string(issues.join(format!("in-progress/{a}.md"))).unwrap();
+    assert!(
+        text.contains("\n### deniz · ") && text.ends_with("\n\nFails on mobile.\n"),
+        "{text}"
+    );
+
+    ok(rig(
+        &dir,
+        &[
+            "issue", "set", &b, "--title", "Auth", "--parent", &a, "--area", "auth",
+        ],
+    ));
+    let text = fs::read_to_string(issues.join(format!("backlog/{b}.md"))).unwrap();
+    assert!(
+        text.contains(&format!("parent: {a}  ")) && text.contains("area: \"auth\"  "),
+        "{text}"
+    );
+
+    ok(rig(
+        &dir,
+        &[
+            "issue",
+            "archive",
+            &b,
+            "--reason",
+            "Dropped.",
+            "--duplicate-of",
+            &a,
+        ],
+    ));
+    let text = fs::read_to_string(issues.join(format!("archived/{b}.md"))).unwrap();
+    assert!(text.contains(&format!("duplicate_of: {a}  ")) && text.contains("Archived: Dropped."));
+    assert!(failed(rig(&dir, &["issue", "set", &b, "--title", "X"])).contains("not changed"));
+    assert!(
+        !ok(rig(&dir, &["issue", "list"])).contains(&b),
+        "archived is hidden by default"
+    );
+}
+
+#[test]
+fn issue_rejects_bad_input() {
+    let dir = fresh_dir("issue-bad");
+    ok(rig(&dir, &["init"]));
+    let new = ["issue", "new", "T", "--type", "task", "--author", "a"];
+    for (extra, error) in [
+        (&["--blocked-by", "nope"][..], "no issue or form named nope"),
+        (&["--parent", "i-zzzz"][..], "no issue i-zzzz"),
+        (&["--parent", "zzzz"][..], "not an issue ID"),
+    ] {
+        let stderr = failed(rig(&dir, &[&new[..], extra].concat()));
+        assert!(stderr.contains(error), "{extra:?}: {stderr}");
+    }
+    assert!(failed(rig(&dir, &["issue", "move", "i-zzzz", "todo"])).contains("no issue i-zzzz"));
+    let id = created_id(&ok(rig(&dir, &new)));
+    assert!(failed(rig(&dir, &["issue", "set", &id])).contains("nothing to change"));
+    assert!(failed(rig(&dir, &["issue", "move", &id, "archived"])).contains("rig issue archive"));
+    let form = ["form", "new", "i-abcd", "--context", "c", "--author", "a"];
+    assert!(failed(rig(&dir, &form)).contains("looks like an issue ID"));
+}

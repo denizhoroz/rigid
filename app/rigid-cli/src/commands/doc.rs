@@ -58,7 +58,7 @@ fn list(project: &Path, folders: &[&str]) -> io::Result<()> {
                     continue;
                 }
             };
-            let line = match read_meta(&text) {
+            let line = match workspace::frontmatter::<Meta>(&text) {
                 Ok(meta) => match (meta.title, meta.summary) {
                     (Some(title), Some(summary)) => format!("{title} - {summary}"),
                     (Some(title), None) => title,
@@ -78,19 +78,6 @@ fn list(project: &Path, folders: &[&str]) -> io::Result<()> {
         println!("{name:<width$}  {line}");
     }
     Ok(())
-}
-
-/// Reads the YAML frontmatter between the leading `---` lines. A file without frontmatter
-/// gives empty fields.
-fn read_meta(text: &str) -> Result<Meta, yaml_serde::Error> {
-    let Some(rest) = text
-        .strip_prefix("---\n")
-        .or_else(|| text.strip_prefix("---\r\n"))
-    else {
-        return Ok(Meta::default());
-    };
-    let end = rest.find("\n---").map_or(0, |i| i + 1);
-    yaml_serde::from_str(&rest[..end])
 }
 
 /// Creates `docs/<folder>/<name>.md` from the doc template.
@@ -213,15 +200,20 @@ mod tests {
     fn meta_reads_quoted_values_and_ignores_comments() {
         let text = "---\ntitle: \"Auth: options\"\nsummary: Short.  # one sentence\n\
                     kind: research\n---\n# Body\n";
-        let meta = read_meta(text).unwrap();
+        let meta = workspace::frontmatter::<Meta>(text).unwrap();
         assert_eq!(meta.title.as_deref(), Some("Auth: options"));
         assert_eq!(meta.summary.as_deref(), Some("Short."));
     }
 
     #[test]
     fn meta_handles_crlf_and_missing_frontmatter() {
-        let meta = read_meta("---\r\ntitle: T\r\n---\r\nbody").unwrap();
+        let meta = workspace::frontmatter::<Meta>("---\r\ntitle: T\r\n---\r\nbody").unwrap();
         assert_eq!(meta.title.as_deref(), Some("T"));
-        assert_eq!(read_meta("# No frontmatter").unwrap().title, None);
+        assert_eq!(
+            workspace::frontmatter::<Meta>("# No frontmatter")
+                .unwrap()
+                .title,
+            None
+        );
     }
 }

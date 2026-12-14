@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 
 #[derive(Parser)]
 #[command(name = "rig", version, about)]
@@ -32,6 +32,11 @@ pub enum Command {
     Form {
         #[command(subcommand)]
         command: FormCommand,
+    },
+    /// Work with issues in .project/issues/.
+    Issue {
+        #[command(subcommand)]
+        command: IssueCommand,
     },
     /// Read or change ROADMAP.md. With no subcommand, prints an overview.
     #[command(visible_alias = "roadmap")]
@@ -181,6 +186,117 @@ pub fn feature_number(text: &str) -> Result<(usize, usize), String> {
     text.split_once('.')
         .and_then(|(phase, feature)| Some((phase.parse().ok()?, feature.parse().ok()?)))
         .ok_or_else(|| format!("{text:?} is not a feature number like 1.2"))
+}
+
+#[derive(Subcommand)]
+pub enum IssueCommand {
+    /// Create an issue in issues/backlog/ and print its ID.
+    New {
+        /// One-line title.
+        title: String,
+        /// Issue type; it decides the sections of the issue.
+        #[arg(long = "type", value_enum)]
+        kind: IssueType,
+        /// Who creates it: a GitHub username, or `agent`.
+        #[arg(long)]
+        author: String,
+        #[arg(long, value_enum, default_value = "medium")]
+        priority: Priority,
+        #[command(flatten)]
+        fields: IssueFields,
+    },
+    /// List issues. With no --status, lists all but completed and archived.
+    List {
+        #[arg(long, value_enum)]
+        status: Option<IssueStatus>,
+        #[arg(long = "type", value_enum)]
+        kind: Option<IssueType>,
+        #[arg(long)]
+        label: Option<String>,
+    },
+    /// Change fields of an issue. List flags replace the whole list.
+    Set {
+        /// Issue ID, like i-g3js.
+        id: String,
+        /// One-line title.
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long, value_enum)]
+        priority: Option<Priority>,
+        #[command(flatten)]
+        fields: IssueFields,
+    },
+    /// Move an issue one step: backlog, todo, in-progress, in-review, completed.
+    /// A failed review goes from in-review back to in-progress.
+    Move {
+        /// Issue ID, like i-g3js.
+        id: String,
+        #[arg(value_enum)]
+        status: IssueStatus,
+    },
+    /// Move an issue to archived/ and record why.
+    Archive {
+        /// Issue ID, like i-g3js.
+        id: String,
+        /// Why it is dropped: won't fix, duplicate or obsolete.
+        #[arg(long)]
+        reason: String,
+        /// The issue this one duplicates.
+        #[arg(long)]
+        duplicate_of: Option<String>,
+    },
+    /// Add a comment at the end of the issue's Comments section.
+    Comment {
+        /// Issue ID, like i-g3js.
+        id: String,
+        /// The comment text.
+        text: String,
+        /// Who writes it: a GitHub username, or `agent`.
+        #[arg(long)]
+        author: String,
+    },
+}
+
+/// Fields that `rig issue new` and `rig issue set` both take.
+#[derive(Args)]
+pub struct IssueFields {
+    /// Product area, like auth. An empty value clears it.
+    #[arg(long)]
+    pub area: Option<String>,
+    /// Parent issue ID. An empty value clears it.
+    #[arg(long)]
+    pub parent: Option<String>,
+    /// Issue IDs and form names that block it. No values clears the list.
+    #[arg(long, num_args = 0..)]
+    pub blocked_by: Option<Vec<String>>,
+    /// Labels. No values clears the list.
+    #[arg(long, num_args = 0..)]
+    pub label: Option<Vec<String>>,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum IssueType {
+    Task,
+    Bug,
+    Feature,
+}
+
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum Priority {
+    High,
+    Medium,
+    Low,
+}
+
+/// An issue's status: the name of the folder it is in.
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum IssueStatus {
+    Backlog,
+    Todo,
+    InProgress,
+    InReview,
+    Completed,
+    Archived,
 }
 
 #[derive(Subcommand)]

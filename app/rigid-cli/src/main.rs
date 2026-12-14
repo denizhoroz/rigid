@@ -16,6 +16,7 @@ fn main() -> ExitCode {
         cli::Command::New { name, path } => commands::new::run(&name, path.as_deref()),
         cli::Command::Doc { command } => commands::doc::run(command),
         cli::Command::Form { command } => commands::form::run(command),
+        cli::Command::Issue { command } => commands::issue::run(command),
         cli::Command::Map { command } => commands::map::run(command),
     };
     match result {

@@ -40,7 +40,12 @@ description: Work in a project that has a .project/ workspace managed by the rig
 | `rig form list` | List forms: `waiting` or `answered` |
 | `rig form new <name> --context <text> --author agent` | Create a decision form |
 | `rig form delete <name>` | Delete an applied form |
-| `rig issue list` | List issues, `--type` and `--label` filter |
+| `rig issue list` | List issues, `--status`, `--type` and `--label` filter |
+| `rig issue new <title> --type task\|bug\|feature --author agent` | Create an issue in `backlog/`; the CLI picks the ID |
+| `rig issue move <id> <status>` | Move an issue one step: `todo`, `in-progress`, `in-review` |
+| `rig issue set <id>` | Change title, priority, area, parent, `--blocked-by` or labels |
+| `rig issue comment <id> <text> --author agent` | Add a comment |
+| `rig issue archive <id> --reason <text>` | Drop an issue |
 | `rig doc list` | List docs with title and summary |
 | `rig doc import <url\|file>` | Import research into `docs/resources/` |
 | `rig check` | Check documents for format errors |

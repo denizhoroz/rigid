@@ -18,8 +18,14 @@ Note: [NI] tag means do not implement yet.
 
 ## Issues
 
-- `rig issue `
-- [NI] `rig issue list --type bug --label auth`
+- Issue file: `issues/<status>/i-g3js.md`. The CLI picks the random ID.
+- `rig issue new <title> --type task|bug|feature --author <username/agent> [--priority] [--area] [--feature] [--parent] [--blocked-by] [--label]` creates an issue in `backlog/`.
+- `rig issue list [--status] [--type] [--label]` lists ID, status and title.
+- `rig issue set <id> [--title] [--priority] [--area] [--feature] [--parent] [--blocked-by] [--label]` changes fields.
+- `rig issue move <id> <status>` moves an issue. Only moves in the README diagram.
+- `rig issue archive <id> --reason <text> [--duplicate-of <id>]` archives an issue.
+- `rig issue comment <id> <text> --author <username/agent>` adds a comment.
+- `--feature` adds the ID to that feature's `Issues` line in `ROADMAP.md`.
 - [NI] `rig pull` for pulling issues
 
 ## Roadmap
@@ -50,7 +56,7 @@ Note: [NI] tag means do not implement yet.
 
 ## Forms
 
-- `rig form new <name> --context <text> --author <username/agent>` creates a form in `forms/`. Used by the agent only.
+- `rig form new <name> --context <text> --author <username/agent>` creates a form in `forms/`. Used by the agent only. Names like `i-xxxx` are refused.
 - `rig form add <name> <question-title> [choiceA] [choiceB] ... --recommended <letter>` the question is automatically added and formatted by the cli to the selected form.
 - [NI] `rig form edit <name> <question-number> <new-question-title> [new-choiceA] [new-choiceB]` // this could be changed to string title-id later
 - `rig form list` lists forms with their status: `waiting` (some question has no ticked box and no text after `Other:`) or `answered`.

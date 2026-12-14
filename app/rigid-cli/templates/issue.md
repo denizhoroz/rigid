@@ -1,14 +1,14 @@
 ---
 id: {{ id }}
-title: {{ title }}
-type: {{ type }}  # task | bug | feature
+title: {{ title|yaml }}
+type: {{ kind }}  # task | bug | feature
 labels: []
 priority: {{ priority }}  # high | medium | low
 area: null               # optional
 feature: null            # roadmap feature, optional
 parent: null             # parent issue ID
 blocked_by: []           # issue IDs and open forms
-author: {{ author }}  # GitHub username, or agent
+author: {{ author|yaml }}  # GitHub username, or agent
 created_at: {{ created_at }}
 duplicate_of: null       # only in archived/
 {%- if github %}
@@ -20,7 +20,7 @@ closed_at: null          # GitHub's close time
 github: null             # GitHub issue number
 {%- endif %}
 ---
-{%- if type == "bug" %}
+{%- if kind == "bug" %}
 ## What happened
 
 <!-- What the user saw. -->
@@ -36,7 +36,7 @@ github: null             # GitHub issue number
 ## Logs
 
 <!-- Error messages or stack traces, in a code block. -->
-{%- elif type == "feature" %}
+{%- elif kind == "feature" %}
 ## Description
 
 <!-- What the user can do once this is built, and why. -->
@@ -68,7 +68,7 @@ github: null             # GitHub issue number
 - **How to verify:** steps or commands
 - **Decisions / deviations:** anything that differs from the plan
 - **Spec changes:** `spec/` files changed and why
-{%- if type == "bug" %}
+{%- if kind == "bug" %}
 - **Symptom / cause / fix:** so the issue can be found by search later
 {%- endif %}
 

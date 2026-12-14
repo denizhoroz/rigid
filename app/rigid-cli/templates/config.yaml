@@ -1,17 +1,8 @@
-# Managed by rigid. Edit settings by hand, but never change next_id.
 version: 0.0.1
 
 project:
-  name: example-project
+  name: {{ name|yaml }}
   description: ""
-
-# Optional, defaults shown
-modules:
-  design: true
-  architecture: true
-  behavior: true
-  docs: true
-  forms: true
 
 agent_files:
   - AGENTS.md

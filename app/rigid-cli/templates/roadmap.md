@@ -15,31 +15,3 @@
 # Phases
 
 ## Milestones
-
-- [ ]  Milestone name
-
-## Phase 1: Phase name
-
-Phase description
-
-**Status:** Planned
-
-**Goal:** Phase goal
-
-**Depends on:** None
-
-**End milestones:** Milestone name
-
-### Features
-
-#### Feature 1.1: Feature name
-
-Feature description
-
-**Status:** Planned
-
-**Depends on:** None
-
-**Milestone:** Milestone name
-
-**Issues:** None

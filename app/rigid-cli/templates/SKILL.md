@@ -24,18 +24,21 @@ description: Work in a project that has a .project/ workspace managed by the rig
 
 ## Rules
 
-- Create, move and edit issues and forms only through `rig`.
+- Create, move and edit issues, forms and the roadmap only through `rig`.
 - `spec/` is the source of truth. If a doc, form or issue conflicts with it, `spec/` wins.
 - Never edit `.project/README.md` or `PROJECT.md`. Tell the user what to change in `PROJECT.md` instead.
-- When a decision only the user can make blocks you, create a form with `rig form new <name>` and add it to the issue's `blocked_by`.
+- When a decision only the user can make blocks you, create a form with `rig form new <name> --context <text> --author agent` and add it to the issue's `blocked_by`.
 - Link to issues by ID (`i-a6f3`), to docs and forms with `[[file-name]]`, never by path.
 
 ## Commands
 
 | Command | Use |
 |---|---|
+| `rig map` | Roadmap overview: current phase, milestones, phases and features with status |
+| `rig map phase add <name>` / `rig map feature add <phase> <name>` | Add a phase or feature; the CLI picks the number |
+| `rig map phase set <n>` / `rig map feature set <n.m>` | Change name, description, status and other fields |
 | `rig form list` | List forms: `waiting` or `answered` |
-| `rig form new <name>` | Create a decision form |
+| `rig form new <name> --context <text> --author agent` | Create a decision form |
 | `rig form delete <name>` | Delete an applied form |
 | `rig issue list` | List issues, `--type` and `--label` filter |
 | `rig doc list` | List docs with title and summary |

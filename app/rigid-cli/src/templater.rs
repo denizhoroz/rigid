@@ -1,51 +1,179 @@
-//! Renders the templates in [`crate::templates`] into file text. Each function fills in
-//! the values its template needs, so commands only pass what the user gave.
+//! Renders the templates in `templates/` (askama's default folder) into file text. askama
+//! compiles them into the binary and checks them at build time.
 
 use std::io::{self, ErrorKind};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use minijinja::syntax::SyntaxConfig;
-use minijinja::{Environment, Value, context};
+use askama::Template;
 
-use crate::templates;
-use crate::templates::form::LETTERS;
+/// Letters for form choices; `Other:` takes the letter after the last choice.
+const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-/// The text of a new `AGENTS.md`.
-pub fn agents() -> String {
-    format!(
-        "{}
-",
-        templates::agents::TEMPLATE
-    )
+#[derive(Template)]
+#[template(path = "config.yaml", escape = "none")]
+struct Config<'a> {
+    name: &'a str,
+}
+
+#[derive(Template)]
+#[template(path = "doc.md")]
+struct Doc<'a> {
+    title: String,
+    kind: &'a str,
+    summary: &'a str,
+    author: &'a str,
+    created_at: String,
+    resource: bool,
+    source: &'a str,
+    retrieved_at: &'a str,
+}
+
+#[derive(Template)]
+#[template(path = "form.md")]
+struct Form<'a> {
+    title: String,
+    author: &'a str,
+    created_at: String,
+    context: &'a str,
+}
+
+#[derive(Template)]
+#[template(path = "form-question.md")]
+struct FormQuestion<'a> {
+    number: usize,
+    question: &'a str,
+    choices: Vec<Choice<'a>>,
+    other: char,
+}
+
+#[derive(Template)]
+#[template(path = "roadmap.md")]
+struct Roadmap;
+
+#[derive(Template)]
+#[template(path = "milestone.md")]
+struct Milestone<'a> {
+    name: &'a str,
+}
+
+/// A new phase. Empty text fields get the template's placeholder text.
+#[derive(Template)]
+#[template(path = "phase.md")]
+pub struct Phase<'a> {
+    pub number: usize,
+    pub name: &'a str,
+    pub description: &'a str,
+    pub goal: &'a str,
+    pub depends: &'a str,
+    pub end_milestones: &'a str,
+}
+
+/// A new feature. Empty text fields get the template's placeholder text.
+#[derive(Template)]
+#[template(path = "feature.md")]
+pub struct Feature<'a> {
+    pub phase: usize,
+    pub number: usize,
+    pub name: &'a str,
+    pub description: &'a str,
+    pub depends: &'a str,
+    pub milestone: &'a str,
+}
+
+struct Choice<'a> {
+    letter: char,
+    text: &'a str,
+    recommended: bool,
+}
+
+/// Filters the templates can use, found by askama under this name.
+mod filters {
+    /// `{{ x|yaml }}` writes `x` safely as a YAML value.
+    #[askama::filter_fn]
+    pub fn yaml(value: impl ToString, _: &dyn askama::Values) -> askama::Result<String> {
+        Ok(super::yaml(value.to_string()))
+    }
+}
+
+/// A new `config.yaml` for the project named `name`.
+pub fn config(name: &str) -> io::Result<String> {
+    render(&Config { name })
+}
+
+/// A new `ROADMAP.md`: the roadmap part, then an example milestone, phase and feature.
+pub fn roadmap() -> io::Result<String> {
+    let parts = [
+        render(&Roadmap)?,
+        milestone("Milestone name")?,
+        phase(Phase {
+            number: 1,
+            name: "Phase name",
+            description: "",
+            goal: "",
+            depends: "",
+            end_milestones: "Milestone name",
+        })?,
+        feature(Feature {
+            phase: 1,
+            number: 1,
+            name: "Feature name",
+            description: "",
+            depends: "",
+            milestone: "Milestone name",
+        })?,
+    ];
+    Ok(parts.join("\n"))
+}
+
+/// One `- [ ] <name>` milestone line.
+pub fn milestone(name: &str) -> io::Result<String> {
+    render(&Milestone { name })
+}
+
+/// One phase block, ending with its `### Features` heading.
+pub fn phase(mut phase: Phase) -> io::Result<String> {
+    phase.description = or(phase.description, "Phase description");
+    phase.goal = or(phase.goal, "Phase goal");
+    phase.depends = or(phase.depends, "None");
+    phase.end_milestones = or(phase.end_milestones, "None");
+    render(&phase)
+}
+
+/// One feature block.
+pub fn feature(mut feature: Feature) -> io::Result<String> {
+    feature.description = or(feature.description, "Feature description");
+    feature.depends = or(feature.depends, "None");
+    feature.milestone = or(feature.milestone, "None");
+    render(&feature)
+}
+
+/// `value`, or `placeholder` when `value` is empty.
+fn or<'a>(value: &'a str, placeholder: &'a str) -> &'a str {
+    if value.is_empty() { placeholder } else { value }
 }
 
 /// A new doc named `name`. Resources get kind `research` and the source fields.
 pub fn doc(name: &str, resource: bool) -> io::Result<String> {
-    render(
-        templates::docs::TEMPLATE,
-        context! {
-            title => title_from(name),
-            kind => if resource { "research" } else { "" },
-            summary => "",
-            author => "",
-            created_at => now_utc(),
-            resource => resource,
-            source => "",
-            retrieved_at => "",
-        },
-    )
+    render(&Doc {
+        title: title_from(name),
+        kind: if resource { "research" } else { "" },
+        summary: "",
+        author: "",
+        created_at: now_utc(),
+        resource,
+        source: "",
+        retrieved_at: "",
+    })
 }
 
 /// A new form named `name`, with no questions yet.
-pub fn form(name: &str, context: &str) -> io::Result<String> {
-    render(
-        templates::form::TEMPLATE,
-        context! {
-            title => title_from(name),
-            created_at => now_utc(),
-            context => context,
-        },
-    )
+pub fn form(name: &str, context: &str, author: &str) -> io::Result<String> {
+    render(&Form {
+        title: title_from(name),
+        author,
+        created_at: now_utc(),
+        context,
+    })
 }
 
 /// One question block. Choices get letters A, B, C...; `Other:` gets the next one.
@@ -75,50 +203,36 @@ pub fn form_question(
             ),
         ));
     }
-    let choices: Vec<Value> = letters
-        .chars()
-        .zip(choices)
-        .map(|(letter, text)| {
-            context! {
-                letter => letter.to_string(),
-                text => text,
-                recommended => letter.to_string() == recommended,
-            }
-        })
-        .collect();
-    render(
-        templates::form_question::TEMPLATE,
-        context! {
-            number => number,
-            question => question,
-            choices => choices,
-            other => LETTERS[letters.len()..=letters.len()].to_string(),
-        },
-    )
+    render(&FormQuestion {
+        number,
+        question,
+        choices: letters
+            .chars()
+            .zip(choices)
+            .map(|(letter, text)| Choice {
+                letter,
+                text,
+                recommended: recommended.starts_with(letter),
+            })
+            .collect(),
+        other: LETTERS.as_bytes()[choices.len()] as char,
+    })
 }
 
-/// Turns a doc or form name into a title: `auth-flow` gives `Auth flow`.
+/// Renders a template. askama drops the file's last newline, so it is put back. Line endings
+/// become `\n`, because a template file checked out or saved on Windows may have `\r\n`.
+fn render(template: &impl Template) -> io::Result<String> {
+    let text = template.render().map_err(io::Error::other)?;
+    Ok(format!("{}\n", text.trim_end_matches('\r')).replace("\r\n", "\n"))
+}
+
+/// Turns a doc or form name into a title: `-` and `_` become spaces, the first letter a capital.
 fn title_from(name: &str) -> String {
     let words = name.replace(['-', '_'], " ");
     let mut chars = words.chars();
     chars.next().map_or(String::new(), |first| {
         first.to_uppercase().chain(chars).collect()
     })
-}
-
-/// Renders `template` with `context`. In templates, `{{ x|yaml }}` writes a string safely as
-/// a YAML value.
-fn render(template: &str, context: Value) -> io::Result<String> {
-    let mut environment = Environment::new();
-    environment.add_filter("yaml", yaml);
-    let syntax = SyntaxConfig::builder()
-        .keep_trailing_newline(true)
-        .build()
-        .map_err(io::Error::other)?;
-    environment.set_syntax(syntax);
-    environment
-        .render_str(template, context)
-        .map_err(io::Error::other)
 }
 
 /// Returns an empty string unchanged (YAML null). Anything else is double-quoted, so values
@@ -193,8 +307,8 @@ mod tests {
         let block = form_question(2, "Which login?", &choices, "b").unwrap();
         assert_eq!(
             block,
-            "## 2. Which login?\n\n- **A.** Email\n- **B.** GitHub [R]\n- **C.** Other:\n\n\
-             Answer:\n"
+            "## 2. Which login?\n\n- [ ] **A.** Email\n- [ ] **B.** GitHub [R]\n\
+             - [ ] **C.** Other:\n"
         );
         assert!(
             form_question(1, "Q", &choices, "C").is_err(),
@@ -204,6 +318,15 @@ mod tests {
             form_question(1, "Q", &choices[..1], "A").is_err(),
             "one choice is too few"
         );
+    }
+
+    #[test]
+    fn roadmap_merges_its_parts_in_order() {
+        let text = roadmap().unwrap();
+        let at = |heading: &str| text.find(heading).expect(heading);
+        assert!(at("## Milestones") < at("## Phase 1: Phase name"));
+        assert!(at("## Phase 1: Phase name") < at("#### Feature 1.1: Feature name"));
+        assert!(text.ends_with("**Issues:** None\n") && !text.contains("\n\n\n"));
     }
 
     #[test]

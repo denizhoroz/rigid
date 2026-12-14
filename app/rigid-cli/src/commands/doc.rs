@@ -15,13 +15,12 @@ pub fn run(command: DocCommand) -> io::Result<()> {
     let project = workspace::find()?;
     match command {
         DocCommand::List {
-            all,
             resources,
             drafts,
             permanent,
         } => {
             let picked = [resources, drafts, permanent];
-            let show_all = all || !picked.contains(&true);
+            let show_all = !picked.contains(&true);
             let folders: Vec<&str> = DOC_FOLDERS
                 .iter()
                 .zip(picked)

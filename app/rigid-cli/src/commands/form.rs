@@ -2,7 +2,6 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind};
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use crate::cli::FormCommand;
@@ -12,9 +11,11 @@ use crate::{templater, workspace};
 pub fn run(command: FormCommand) -> io::Result<()> {
     let project = workspace::find()?;
     match command {
-        FormCommand::New { name, context } => {
-            create(&project, workspace::item_name(&name)?, &context)
-        }
+        FormCommand::New {
+            name,
+            context,
+            author,
+        } => create(&project, workspace::item_name(&name)?, &context, &author),
         FormCommand::List => list(&project),
         FormCommand::Delete { name } => delete(&project, workspace::item_name(&name)?),
         FormCommand::Add {
@@ -31,41 +32,15 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             println!("Added question {number} to forms/{name}.md");
             Ok(())
         }
-        FormCommand::Edit {
-            name,
-            number,
-            question,
-            choices,
-            recommended,
-        } => {
-            let path = form_path(&project, &name)?;
-            let text = fs::read_to_string(&path)?;
-            let found = questions(&text).into_iter().find(|q| q.number == number);
-            let Some(old) = found else {
-                return Err(io::Error::new(
-                    ErrorKind::NotFound,
-                    format!("forms/{name}.md has no question {number}"),
-                ));
-            };
-            let mut block = templater::form_question(number, &question, &choices, &recommended)?;
-            if old.range.end < text.len() {
-                block.push('\n');
-            }
-            let mut updated = text;
-            updated.replace_range(old.range, &block);
-            fs::write(&path, updated)?;
-            println!("Replaced question {number} in forms/{name}.md; its answer is cleared");
-            Ok(())
-        }
     }
 }
 
 /// Creates `forms/<name>.md` from the form template, with no questions yet.
-fn create(project: &Path, name: &str, context: &str) -> io::Result<()> {
+fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result<()> {
     use std::io::Write;
 
     workspace::check_name_free(project, name)?;
-    let text = templater::form(name, context)?;
+    let text = templater::form(name, context, author)?;
     let path = project.join("forms").join(format!("{name}.md"));
     fs::create_dir_all(path.parent().expect("the path has forms/ as parent"))?;
     OpenOptions::new()
@@ -93,9 +68,7 @@ fn form_path(project: &Path, name: &str) -> io::Result<PathBuf> {
 /// One `## <number>. <question>` section of a form.
 struct Question {
     number: usize,
-    /// Byte range from the heading up to the next `## ` heading or the end of the file.
-    range: Range<usize>,
-    /// The user wrote a letter after `Answer:` or their own text after `Other:`.
+    /// The user ticked a box, or wrote their own text after `Other:`.
     answered: bool,
 }
 
@@ -117,16 +90,20 @@ fn questions(text: &str) -> Vec<Question> {
         let end = headings
             .get(index + 1)
             .map_or(text.len(), |&(next, _)| next);
-        let answered = text[start..end].lines().any(|line| {
-            let answer = line.strip_prefix("Answer:").map(str::trim);
-            let other = line.split_once("Other:").map(|(_, rest)| rest.trim());
-            answer.is_some_and(|a| !a.is_empty()) || other.is_some_and(|o| !o.is_empty())
-        });
-        found.push(Question {
-            number,
-            range: start..end,
-            answered,
-        });
+        let choices: Vec<&str> = text[start..end]
+            .lines()
+            .filter(|line| line.starts_with("- ["))
+            .collect();
+        let ticked = choices
+            .iter()
+            .any(|line| line.starts_with("- [x]") || line.starts_with("- [X]"));
+        // Only the last choice is `Other:`, so a choice whose text says "Other:" does not count.
+        let other = choices
+            .last()
+            .and_then(|line| line.split_once("Other:"))
+            .is_some_and(|(_, rest)| !rest.trim().is_empty());
+        let answered = ticked || other;
+        found.push(Question { number, answered });
     }
     found
 }
@@ -218,21 +195,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn questions_report_numbers_ranges_and_answers() {
-        let text = "## Context\n\nx\n\n## 1. A?\n\nAnswer: B\n\n## 2. B?\n\n- **C.** Other: \
-                    mine\n\nAnswer:\n\n## 3. C?\n\nAnswer:\n";
+    fn questions_report_numbers_and_answers() {
+        let text = "## Context\n\n- [x] not a question\n\n## 1. A?\n\n- [ ] **A.** a\n\
+                    - [X] **B.** b\n- [ ] **C.** Other:\n\n## 2. B?\n\n- [ ] **A.** a\n\
+                    - [ ] **B.** Other: mine\n\n## 3. C?\n\n- [ ] **A.** Other: not mine\n\
+                    - [ ] **B.** b\n- [ ] **C.** Other:\n";
         let found = questions(text);
         let summary: Vec<(usize, bool)> = found.iter().map(|q| (q.number, q.answered)).collect();
         assert_eq!(summary, [(1, true), (2, true), (3, false)]);
-        assert!(
-            text[found[2].range.clone()].starts_with("## 3. C?"),
-            "range starts at heading"
-        );
-        assert_eq!(
-            found[2].range.end,
-            text.len(),
-            "the last question runs to the end"
-        );
     }
 
     #[test]

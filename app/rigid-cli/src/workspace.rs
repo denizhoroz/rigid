@@ -9,22 +9,29 @@ use std::path::{Path, PathBuf};
 pub const DOC_FOLDERS: &[&str] = &["resources", "drafts", "permanent"];
 
 /// Returns the `.project/` folder of the current folder or its nearest parent, the way git
-/// finds `.git/`.
+/// finds `.git/`. Fails if there is none, or if it has no `config.yaml`.
 pub fn find() -> io::Result<PathBuf> {
     let current_dir = env::current_dir()?;
-    current_dir
+    let project = current_dir
         .ancestors()
         .map(|dir| dir.join(".project"))
         .find(|project| project.is_dir())
         .ok_or_else(|| {
             io::Error::new(
                 ErrorKind::NotFound,
-                "no .project/ here or in any parent folder; run `rig init` first",
+                "no .project/ found here or in any parent folder; run `rig init` first",
             )
-        })
+        })?;
+    if !project.join("config.yaml").is_file() {
+        return Err(io::Error::new(
+            ErrorKind::NotFound,
+            format!("{} is broken: no config.yaml found", project.display()),
+        ));
+    }
+    Ok(project)
 }
 
-/// Checks a doc or form name. Accepts `auth-flow` or `auth-flow.md` and returns `auth-flow`.
+/// Checks a doc or form name. Accepts `<name>` or `<name>.md` and returns `<name>`.
 /// Rejects anything but a plain file name, so `../../ROADMAP` or `C:/x` can never reach a
 /// file outside its folder.
 pub fn item_name(name: &str) -> io::Result<&str> {
@@ -32,7 +39,7 @@ pub fn item_name(name: &str) -> io::Result<&str> {
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
-            format!("invalid name {name:?}: use a file name like auth-flow"),
+            format!("invalid name {name:?}: use a plain file name like <name> or <name>.md"),
         ));
     }
     Ok(name)

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Parser)]
 #[command(name = "rig", version, about)]
@@ -18,7 +18,7 @@ pub enum Command {
     Init,
     /// Create a new folder named <name> with the .project/ workspace inside.
     New {
-        /// Project name: the name of the folder to create, e.g. my-app.
+        /// Project name: the name of the folder to create.
         name: String,
         /// Folder to create it in; defaults to the current folder.
         path: Option<PathBuf>,
@@ -33,6 +33,154 @@ pub enum Command {
         #[command(subcommand)]
         command: FormCommand,
     },
+    /// Read or change ROADMAP.md. With no subcommand, prints an overview.
+    #[command(visible_alias = "roadmap")]
+    Map {
+        #[command(subcommand)]
+        command: Option<MapCommand>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MapCommand {
+    /// Set **Current Phase:** to a phase.
+    Current {
+        /// Phase number.
+        phase: usize,
+    },
+    /// Work with milestones.
+    Milestone {
+        #[command(subcommand)]
+        command: MilestoneCommand,
+    },
+    /// Work with phases.
+    Phase {
+        #[command(subcommand)]
+        command: PhaseCommand,
+    },
+    /// Work with features.
+    Feature {
+        #[command(subcommand)]
+        command: FeatureCommand,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MilestoneCommand {
+    /// Add a milestone to the Milestones list.
+    Add {
+        /// Milestone name.
+        name: String,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum PhaseCommand {
+    /// Add a phase with the next free number. It starts as Planned.
+    Add {
+        /// Phase name.
+        name: String,
+        /// One line on what the phase is.
+        #[arg(long)]
+        description: Option<String>,
+        /// One line on what the phase must achieve.
+        #[arg(long)]
+        goal: Option<String>,
+        /// Number of the phase this one waits for.
+        #[arg(long)]
+        depends: Option<usize>,
+        /// Milestones reached at the end of this phase.
+        #[arg(long, num_args = 1..)]
+        end_milestones: Vec<String>,
+    },
+    /// Change a phase. Only the fields given change.
+    Set {
+        /// Phase number.
+        number: usize,
+        /// New phase name.
+        #[arg(long)]
+        name: Option<String>,
+        /// One line on what the phase is.
+        #[arg(long)]
+        description: Option<String>,
+        /// One line on what the phase must achieve.
+        #[arg(long)]
+        goal: Option<String>,
+        #[arg(long)]
+        status: Option<Status>,
+        /// Number of the phase this one waits for.
+        #[arg(long)]
+        depends: Option<usize>,
+        /// Milestones reached at the end of this phase.
+        #[arg(long, num_args = 1..)]
+        end_milestones: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum FeatureCommand {
+    /// Add a feature with the next free number in a phase. It starts as Planned.
+    Add {
+        /// Number of the phase it belongs to.
+        phase: usize,
+        /// Feature name.
+        name: String,
+        /// One line on what the feature is.
+        #[arg(long)]
+        description: Option<String>,
+        /// Number of the feature this one waits for, like 1.2.
+        #[arg(long, value_parser = feature_number)]
+        depends: Option<(usize, usize)>,
+        /// The milestone this feature counts toward.
+        #[arg(long)]
+        milestone: Option<String>,
+    },
+    /// Change a feature. Only the fields given change.
+    Set {
+        /// Feature number, like 1.2.
+        #[arg(value_parser = feature_number)]
+        number: (usize, usize),
+        /// New feature name.
+        #[arg(long)]
+        name: Option<String>,
+        /// One line on what the feature is.
+        #[arg(long)]
+        description: Option<String>,
+        #[arg(long)]
+        status: Option<Status>,
+        /// Number of the feature this one waits for, like 1.2.
+        #[arg(long, value_parser = feature_number)]
+        depends: Option<(usize, usize)>,
+        /// The milestone this feature counts toward.
+        #[arg(long)]
+        milestone: Option<String>,
+    },
+}
+
+/// Status of a phase or feature.
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum Status {
+    Planned,
+    InProgress,
+    Completed,
+}
+
+impl Status {
+    /// The text written in ROADMAP.md.
+    pub fn text(self) -> &'static str {
+        match self {
+            Status::Planned => "Planned",
+            Status::InProgress => "In Progress",
+            Status::Completed => "Completed",
+        }
+    }
+}
+
+/// Parses a feature number like `1.2` into (phase, feature).
+pub fn feature_number(text: &str) -> Result<(usize, usize), String> {
+    text.split_once('.')
+        .and_then(|(phase, feature)| Some((phase.parse().ok()?, feature.parse().ok()?)))
+        .ok_or_else(|| format!("{text:?} is not a feature number like 1.2"))
 }
 
 #[derive(Subcommand)]
@@ -44,6 +192,9 @@ pub enum FormCommand {
         /// Why the decision is needed, what it affects, and which issues it blocks.
         #[arg(long)]
         context: String,
+        /// Who asks: a GitHub username, or `agent`.
+        #[arg(long)]
+        author: String,
     },
     /// Append a question to the form: `rig form add <name> <question> <choice>...`.
     Add {
@@ -52,22 +203,7 @@ pub enum FormCommand {
         /// The question.
         question: String,
         /// Two or more choices; they get letters A, B, C... and Other: is added last.
-        #[arg(required = true)]
-        choices: Vec<String>,
-        /// Letter of the recommended choice, marked [R].
-        #[arg(long)]
-        recommended: String,
-    },
-    /// Replace a question and clear its answer: `rig form edit <name> <number> ...`.
-    Edit {
-        /// Form name: the file name, with or without .md.
-        name: String,
-        /// Number of the question to replace.
-        number: usize,
-        /// The new question.
-        question: String,
-        /// The new choices.
-        #[arg(required = true)]
+        #[arg(required = true, num_args = 2..)]
         choices: Vec<String>,
         /// Letter of the recommended choice, marked [R].
         #[arg(long)]
@@ -86,9 +222,6 @@ pub enum FormCommand {
 pub enum DocCommand {
     /// List docs with their title and summary (all folders unless filtered).
     List {
-        /// All folders (the default).
-        #[arg(long)]
-        all: bool,
         /// Only docs/resources/.
         #[arg(long)]
         resources: bool,

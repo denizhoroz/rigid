@@ -1,7 +1,8 @@
-//! `rig form ...`: creates, fills, lists and deletes decision forms in `.project/forms/`.
+//! `rig form ...`: creates, fills, edits, lists and deletes decision forms in `.project/forms/`.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use crate::cli::FormCommand;
@@ -24,7 +25,8 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             choices,
             recommended,
         } => {
-            let path = form_path(&project, &name)?;
+            let name = workspace::item_name(&name)?;
+            let path = form_path(&project, name)?;
             let text = fs::read_to_string(&path)?;
             let number = questions(&text).iter().map(|q| q.number).max().unwrap_or(0) + 1;
             let block = templater::form_question(number, &question, &choices, &recommended)?;
@@ -32,7 +34,172 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             println!("Added question {number} to forms/{name}.md");
             Ok(())
         }
+        FormCommand::Edit {
+            name,
+            number,
+            question,
+            choices,
+            recommended,
+            discard_answer,
+        } => {
+            if question.is_none() && choices.is_none() && recommended.is_none() {
+                return Err(invalid(
+                    "nothing to change; give --question, --choices or --recommended",
+                ));
+            }
+            if choices.is_some() && recommended.is_none() {
+                return Err(invalid(
+                    "--choices needs --recommended: the old letter may not fit the new choices",
+                ));
+            }
+            let name = workspace::item_name(&name)?;
+            let path = form_path(&project, name)?;
+            let text = fs::read_to_string(&path)?;
+            let found = settled(&text, name, number, discard_answer, "editing it")?;
+            let block = &text[found.range.clone()];
+            // Parts not given are read from the question as it is.
+            let old = parse_question(block);
+            let not_rig_format = || {
+                invalid(&format!(
+                    "question {number} is not in the format rig writes; give --question, \
+                     --choices and --recommended to replace all of it, or edit it by hand"
+                ))
+            };
+            let title = match &question {
+                Some(question) => question.as_str(),
+                None => old.as_ref().ok_or_else(not_rig_format)?.title,
+            };
+            let choices = match choices {
+                Some(choices) => choices,
+                None => {
+                    let old = old.as_ref().ok_or_else(not_rig_format)?;
+                    old.choices.iter().map(|c| c.to_string()).collect()
+                }
+            };
+            let recommended = match recommended {
+                Some(recommended) => recommended,
+                None => old
+                    .as_ref()
+                    .ok_or_else(not_rig_format)?
+                    .recommended
+                    .to_string(),
+            };
+            let new_block = templater::form_question(number, title, &choices, &recommended)?;
+            fs::write(&path, replace_section(&text, found.range, &new_block))?;
+            println!("Updated question {number} in forms/{name}.md");
+            if found.answered {
+                println!("Cleared the answer to question {number}");
+            }
+            Ok(())
+        }
+        FormCommand::Remove {
+            name,
+            number,
+            discard_answer,
+        } => {
+            let name = workspace::item_name(&name)?;
+            let path = form_path(&project, name)?;
+            let text = fs::read_to_string(&path)?;
+            let found = settled(&text, name, number, discard_answer, "removing it")?;
+            fs::write(&path, replace_section(&text, found.range, ""))?;
+            println!("Removed question {number} from forms/{name}.md");
+            Ok(())
+        }
     }
+}
+
+/// Finds question `number`. An answered question is refused unless `discard_answer` is set,
+/// so the user's answer is never lost or left on a question they did not answer.
+/// `doing` names the change for the error, like `editing it`.
+fn settled(
+    text: &str,
+    name: &str,
+    number: usize,
+    discard_answer: bool,
+    doing: &str,
+) -> io::Result<Question> {
+    let found = questions(text)
+        .into_iter()
+        .find(|q| q.number == number)
+        .ok_or_else(|| {
+            io::Error::new(
+                ErrorKind::NotFound,
+                format!("forms/{name}.md has no question {number}"),
+            )
+        })?;
+    if found.answered && !discard_answer {
+        return Err(invalid(&format!(
+            "question {number} is answered; {doing} would drop the user's answer. \
+             Add --discard-answer to do it anyway"
+        )));
+    }
+    Ok(found)
+}
+
+/// A question block as `rig form add` writes it.
+struct Parsed<'a> {
+    title: &'a str,
+    /// Choice texts, without `Other:` and without the `[R]` mark.
+    choices: Vec<&'a str>,
+    recommended: char,
+}
+
+/// Reads a question block: `## N. title`, then `- [ ] **A.** text` lines, the recommended
+/// one ending in ` [R]`, and `Other:` last. None if the block is not in that format.
+fn parse_question(block: &str) -> Option<Parsed<'_>> {
+    let mut lines = block.lines();
+    let title = lines
+        .next()?
+        .strip_prefix("## ")?
+        .split_once(". ")?
+        .1
+        .trim();
+    let mut choices = Vec::new();
+    let mut recommended = None;
+    for line in lines.filter(|line| line.starts_with("- [")) {
+        // `- [ ] ` or `- [x] `, then `**A.** text`.
+        let rest = line.get(5..)?.trim_start().strip_prefix("**")?;
+        let (letter, text) = rest.split_once(".** ")?;
+        let mut letters = letter.chars();
+        let letter = letters.next().filter(|_| letters.next().is_none())?;
+        let text = match text.strip_suffix(" [R]") {
+            Some(text) => {
+                recommended = Some(letter);
+                text
+            }
+            None => text,
+        };
+        choices.push(text.trim());
+    }
+    choices.pop().filter(|last| last.starts_with("Other:"))?;
+    Some(Parsed {
+        title,
+        choices,
+        recommended: recommended?,
+    })
+}
+
+/// Replaces the section at `range` with `block`, or drops it when `block` is empty, keeping
+/// one blank line between sections.
+fn replace_section(text: &str, range: Range<usize>, block: &str) -> String {
+    let before = text[..range.start].trim_end();
+    let after = text[range.end..].trim_start();
+    let mut updated = String::from(before);
+    if !block.is_empty() {
+        updated.push_str("\n\n");
+        updated.push_str(block.trim_end());
+    }
+    if after.is_empty() {
+        updated.push('\n');
+    } else {
+        updated.push_str("\n\n");
+        updated.push_str(after);
+    }
+    updated
+}
+
+fn invalid(message: &str) -> io::Error {
+    io::Error::new(ErrorKind::InvalidInput, message)
 }
 
 /// Creates `forms/<name>.md` from the form template, with no questions yet.
@@ -43,6 +210,19 @@ fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
             format!("{name} looks like an issue ID; pick another form name"),
+        ));
+    }
+    let author = workspace::one_line("author", author)?;
+    // Questions are `## N. ...` headings, so a heading in the context would add a fake one.
+    let context = context.trim();
+    if context.is_empty()
+        || context
+            .lines()
+            .any(|line| line.trim_start().starts_with('#'))
+    {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "the context must not be empty, and no line of it may start with #",
         ));
     }
     workspace::check_name_free(project, name)?;
@@ -74,6 +254,8 @@ fn form_path(project: &Path, name: &str) -> io::Result<PathBuf> {
 /// One `## <number>. <question>` section of a form.
 struct Question {
     number: usize,
+    /// Where the section is in the file: its heading up to the next heading.
+    range: Range<usize>,
     /// The user ticked a box, or wrote their own text after `Other:`.
     answered: bool,
 }
@@ -109,7 +291,11 @@ fn questions(text: &str) -> Vec<Question> {
             .and_then(|line| line.split_once("Other:"))
             .is_some_and(|(_, rest)| !rest.trim().is_empty());
         let answered = ticked || other;
-        found.push(Question { number, answered });
+        found.push(Question {
+            number,
+            range: start..end,
+            answered,
+        });
     }
     found
 }
@@ -209,6 +395,49 @@ mod tests {
         let found = questions(text);
         let summary: Vec<(usize, bool)> = found.iter().map(|q| (q.number, q.answered)).collect();
         assert_eq!(summary, [(1, true), (2, true), (3, false)]);
+    }
+
+    #[test]
+    fn parse_question_reads_what_form_add_writes() {
+        let block = templater::form_question(
+            3,
+            "Which login?",
+            &["Email".into(), "GitHub. Or not".into()],
+            "B",
+        )
+        .unwrap();
+        let parsed = parse_question(&block).unwrap();
+        assert_eq!(parsed.title, "Which login?");
+        assert_eq!(parsed.choices, ["Email", "GitHub. Or not"]);
+        assert_eq!(parsed.recommended, 'B');
+        // Ticks and Other text do not matter.
+        let answered = block.replace("- [ ] **A.**", "- [x] **A.**");
+        assert!(parse_question(&answered).is_some());
+        for broken in [
+            "## 1. Q\n\n- [ ] **A.** a [R]\n",                  // no Other:
+            "## 1. Q\n\n- [ ] **A.** a\n- [ ] **B.** Other:\n", // no [R]
+            "## 1. Q\n\n- [ ] a [R]\n- [ ] **B.** Other:\n",    // no letter
+        ] {
+            assert!(parse_question(broken).is_none(), "{broken:?}");
+        }
+    }
+
+    #[test]
+    fn replace_section_keeps_one_blank_line_between_sections() {
+        let text = "intro\n\n## 1. A\n\nx\n\n## 2. B\n\ny\n\n## 3. C\n\nz\n";
+        let found = questions(text);
+        assert_eq!(
+            replace_section(text, found[1].range.clone(), ""),
+            "intro\n\n## 1. A\n\nx\n\n## 3. C\n\nz\n"
+        );
+        assert_eq!(
+            replace_section(text, found[2].range.clone(), ""),
+            "intro\n\n## 1. A\n\nx\n\n## 2. B\n\ny\n"
+        );
+        assert_eq!(
+            replace_section(text, found[0].range.clone(), "## 1. New\n\nq\n"),
+            "intro\n\n## 1. New\n\nq\n\n## 2. B\n\ny\n\n## 3. C\n\nz\n"
+        );
     }
 
     #[test]

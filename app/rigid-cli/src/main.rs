@@ -2,6 +2,7 @@
 
 mod cli;
 mod commands;
+mod skills;
 mod templater;
 mod workspace;
 
@@ -14,10 +15,11 @@ fn main() -> ExitCode {
     let result = match cli.command {
         cli::Command::Init => commands::init::run(),
         cli::Command::New { name, path } => commands::new::run(&name, path.as_deref()),
-        cli::Command::Doc { command } => commands::doc::run(command),
+        cli::Command::Note { command } => commands::note::run(command),
         cli::Command::Form { command } => commands::form::run(command),
         cli::Command::Issue { command } => commands::issue::run(command),
         cli::Command::Map { command } => commands::map::run(command),
+        cli::Command::Skill { topic, list } => commands::skill::run(topic.as_deref(), list),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

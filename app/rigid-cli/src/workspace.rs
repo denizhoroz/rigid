@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 
-/// Doc folders under `.project/docs/`, in listing order. `assets/` holds files, not docs.
-pub const DOC_FOLDERS: &[&str] = &["resources", "drafts", "permanent"];
+/// Note folders under `.project/notes/`, in listing order. `assets/` holds files, not notes.
+pub const NOTE_FOLDERS: &[&str] = &["resources", "drafts", "permanent"];
 
 /// Returns the `.project/` folder of the current folder or its nearest parent, the way git
 /// finds `.git/`. Fails if there is none, or if it has no `config.yaml`.
@@ -33,7 +33,7 @@ pub fn find() -> io::Result<PathBuf> {
     Ok(project)
 }
 
-/// Checks a doc or form name. Accepts `<name>` or `<name>.md` and returns `<name>`.
+/// Checks a note or form name. Accepts `<name>` or `<name>.md` and returns `<name>`.
 /// Rejects anything but a plain file name, so `../../ROADMAP` or `C:/x` can never reach a
 /// file outside its folder.
 pub fn item_name(name: &str) -> io::Result<&str> {
@@ -47,20 +47,33 @@ pub fn item_name(name: &str) -> io::Result<&str> {
     Ok(name)
 }
 
-/// Fails if a doc or form already uses `name`: names are unique across `docs/` and `forms/`.
+/// Fails if a note or form already uses `name`: names are unique across `notes/` and `forms/`.
 pub fn check_name_free(project: &Path, name: &str) -> io::Result<()> {
-    let taken: Option<String> = DOC_FOLDERS
+    let taken: Option<String> = NOTE_FOLDERS
         .iter()
-        .map(|folder| format!("docs/{folder}/{name}.md"))
+        .map(|folder| format!("notes/{folder}/{name}.md"))
         .chain([format!("forms/{name}.md")])
         .find(|path| project.join(path).exists());
     match taken {
         Some(path) => Err(io::Error::new(
             ErrorKind::AlreadyExists,
-            format!("{path} already exists; doc and form names must be unique"),
+            format!("{path} already exists; note and form names must be unique"),
         )),
         None => Ok(()),
     }
+}
+
+/// Checks that `text` is one line with something in it, and returns it trimmed. `what` names
+/// the value in the error, like `question` or `author`.
+pub fn one_line<'a>(what: &str, text: &'a str) -> io::Result<&'a str> {
+    let text = text.trim();
+    if text.is_empty() || text.contains(['\n', '\r']) {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("the {what} must be one non-empty line"),
+        ));
+    }
+    Ok(text)
 }
 
 /// True for an issue ID: `i-` and 4 characters from `a-z0-9`, like `i-g3js`.

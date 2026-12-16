@@ -16,8 +16,8 @@ struct Config<'a> {
 }
 
 #[derive(Template)]
-#[template(path = "doc.md")]
-struct Doc<'a> {
+#[template(path = "note.md")]
+struct Note<'a> {
     title: String,
     kind: &'a str,
     summary: &'a str,
@@ -164,9 +164,9 @@ fn or<'a>(value: &'a str, placeholder: &'a str) -> &'a str {
     if value.is_empty() { placeholder } else { value }
 }
 
-/// A new doc named `name`. Resources get kind `research` and the source fields.
-pub fn doc(name: &str, resource: bool) -> io::Result<String> {
-    render(&Doc {
+/// A new note named `name`. Resources get kind `research` and the source fields.
+pub fn note(name: &str, resource: bool) -> io::Result<String> {
+    render(&Note {
         title: title_from(name),
         kind: if resource { "research" } else { "" },
         summary: "",
@@ -223,6 +223,12 @@ pub fn form_question(
             ),
         ));
     }
+    // A line break would let the text add fake questions or ticked choices to the form.
+    let question = crate::workspace::one_line("question", question)?;
+    let choices = choices
+        .iter()
+        .map(|choice| crate::workspace::one_line("choice", choice))
+        .collect::<io::Result<Vec<&str>>>()?;
     let recommended = recommended.to_ascii_uppercase();
     let letters = &LETTERS[..choices.len()];
     if recommended.len() != 1 || !letters.contains(recommended.as_str()) {
@@ -234,6 +240,7 @@ pub fn form_question(
             ),
         ));
     }
+    let other = LETTERS.as_bytes()[choices.len()] as char;
     render(&FormQuestion {
         number,
         question,
@@ -246,7 +253,7 @@ pub fn form_question(
                 recommended: recommended.starts_with(letter),
             })
             .collect(),
-        other: LETTERS.as_bytes()[choices.len()] as char,
+        other,
     })
 }
 
@@ -257,7 +264,7 @@ fn render(template: &impl Template) -> io::Result<String> {
     Ok(format!("{}\n", text.trim_end_matches('\r')).replace("\r\n", "\n"))
 }
 
-/// Turns a doc or form name into a title: `-` and `_` become spaces, the first letter a capital.
+/// Turns a note or form name into a title: `-` and `_` become spaces, the first letter a capital.
 fn title_from(name: &str) -> String {
     let words = name.replace(['-', '_'], " ");
     let mut chars = words.chars();

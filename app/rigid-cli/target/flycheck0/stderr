@@ -1,0 +1,17 @@
+    Checking equivalent v1.0.3
+    Checking itoa v1.0.19
+    Checking clap_lex v1.1.2
+    Checking anstyle v1.0.15
+    Checking strsim v0.11.1
+    Checking hashbrown v0.17.2
+    Checking libyaml-rs v0.3.0
+    Checking ryu v1.0.23
+    Checking serde_core v1.0.229
+    Checking askama v0.16.1
+    Checking clap_builder v4.6.10
+    Checking indexmap v2.14.2
+    Checking clap v4.6.10
+    Checking serde v1.0.229
+    Checking yaml_serde v0.10.7
+    Checking rigid-cli v0.1.0 (D:\codebin\repositories\rigid\app\rigid-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.86s

@@ -23,10 +23,10 @@ pub enum Command {
         /// Folder to create it in; defaults to the current folder.
         path: Option<PathBuf>,
     },
-    /// Work with docs in .project/docs/.
-    Doc {
+    /// Work with notes in .project/notes/.
+    Note {
         #[command(subcommand)]
-        command: DocCommand,
+        command: NoteCommand,
     },
     /// Work with decision forms in .project/forms/.
     Form {
@@ -37,6 +37,14 @@ pub enum Command {
     Issue {
         #[command(subcommand)]
         command: IssueCommand,
+    },
+    /// Print a skill: how agents work with rig. With no topic, prints the entry skill.
+    Skill {
+        /// Skill to print, like `rigid-issues` or just `issues`.
+        topic: Option<String>,
+        /// List the skills with what each is for.
+        #[arg(long, conflicts_with = "topic")]
+        list: bool,
     },
     /// Read or change ROADMAP.md. With no subcommand, prints an overview.
     #[command(visible_alias = "roadmap")]
@@ -325,6 +333,35 @@ pub enum FormCommand {
         #[arg(long)]
         recommended: String,
     },
+    /// Change a question that is not answered yet. Only the parts given change.
+    Edit {
+        /// Form name: the file name, with or without .md.
+        name: String,
+        /// Question number.
+        number: usize,
+        /// New question text.
+        #[arg(long)]
+        question: Option<String>,
+        /// New choices; they replace all choices. Needs --recommended.
+        #[arg(long, num_args = 2..)]
+        choices: Option<Vec<String>>,
+        /// Letter of the recommended choice, marked [R].
+        #[arg(long)]
+        recommended: Option<String>,
+        /// Allow changing an answered question; its answer is cleared.
+        #[arg(long)]
+        discard_answer: bool,
+    },
+    /// Remove a question that no longer applies. Other questions keep their numbers.
+    Remove {
+        /// Form name: the file name, with or without .md.
+        name: String,
+        /// Question number.
+        number: usize,
+        /// Allow removing an answered question and its answer.
+        #[arg(long)]
+        discard_answer: bool,
+    },
     /// List forms with their status: waiting, answered or empty.
     List,
     /// Delete an applied form and remove it from blocked_by in issues.
@@ -335,37 +372,37 @@ pub enum FormCommand {
 }
 
 #[derive(Subcommand)]
-pub enum DocCommand {
-    /// List docs with their title and summary (all folders unless filtered).
+pub enum NoteCommand {
+    /// List notes with their title and summary (all folders unless filtered).
     List {
-        /// Only docs/resources/.
+        /// Only notes/resources/.
         #[arg(long)]
         resources: bool,
-        /// Only docs/drafts/.
+        /// Only notes/drafts/.
         #[arg(long)]
         drafts: bool,
-        /// Only docs/permanent/.
+        /// Only notes/permanent/.
         #[arg(long)]
         permanent: bool,
     },
-    /// Move a finished draft from docs/drafts/ to docs/permanent/.
+    /// Move a finished draft from notes/drafts/ to notes/permanent/.
     Promote {
-        /// Doc name: the file name, with or without .md.
+        /// Note name: the file name, with or without .md.
         name: String,
     },
-    /// Create a resource in docs/resources/ from the doc template.
+    /// Create a resource in notes/resources/ from the note template.
     Resource {
-        /// Doc name: the file name, with or without .md.
+        /// Note name: the file name, with or without .md.
         name: String,
     },
-    /// Create a draft in docs/drafts/ from the doc template.
+    /// Create a draft in notes/drafts/ from the note template.
     Draft {
-        /// Doc name: the file name, with or without .md.
+        /// Note name: the file name, with or without .md.
         name: String,
     },
-    /// Delete a doc and list the files that still link to it.
+    /// Delete a note and list the files that still link to it.
     Delete {
-        /// Doc name: the file name, with or without .md.
+        /// Note name: the file name, with or without .md.
         name: String,
     },
 }

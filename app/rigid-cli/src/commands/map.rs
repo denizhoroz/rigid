@@ -58,15 +58,16 @@ impl Map {
             MapCommand::Milestone {
                 command: MilestoneCommand::Add { name },
             } => {
-                one_line(&name, "milestone name")?;
-                if self.milestones()?.iter().any(|(_, _, m)| *m == name) {
+                // Trimmed, as names are when read back, so " MVP" cannot duplicate "MVP".
+                let name = one_line(&name, "milestone name")?;
+                if self.milestones()?.iter().any(|(_, _, m)| m == name) {
                     return Err(invalid(format!("milestone {name:?} already exists")));
                 }
                 let at = match self.milestones()?.last() {
                     Some(&(line, _, _)) => line + 1,
                     None => self.milestones_heading()? + 1,
                 };
-                let mut new = lines_of(&templater::milestone(&name)?);
+                let mut new = lines_of(&templater::milestone(name)?);
                 if at == self.milestones_heading()? + 1 {
                     new.insert(0, String::new());
                 }
@@ -83,12 +84,13 @@ impl Map {
                         end_milestones,
                     },
             } => {
+                let name = one_line(&name, "name")?;
                 let number = self.phases().iter().map(|p| p.number.0).max().unwrap_or(0) + 1;
                 let depends = self.phase_ref(depends)?;
                 let end_milestones = self.milestone_list(&end_milestones)?;
                 let text = templater::phase(Phase {
                     number,
-                    name: one_line(&name, "name")?,
+                    name,
                     description: one_line_or_empty(description.as_deref(), "description")?,
                     goal: one_line_or_empty(goal.as_deref(), "goal")?,
                     depends: &depends,
@@ -121,6 +123,15 @@ impl Map {
                 }
                 let what = format!("Phase {number}");
                 let line = self.phase(number)?.line;
+                if let Some(depends) = depends {
+                    check_no_loop(
+                        number,
+                        depends,
+                        |n| self.phase_depends(n),
+                        |n| format!("Phase {n}"),
+                        self.phases().len(),
+                    )?;
+                }
                 // A phase's own fields end at its first sub-heading (`### Features`).
                 let own = line..self.next_heading(line, 6);
                 if !end_milestones.is_empty() {
@@ -155,6 +166,7 @@ impl Map {
                         milestone,
                     },
             } => {
+                let name = one_line(&name, "name")?;
                 let phase_line = self.phase(phase)?.line;
                 let number = self
                     .features()
@@ -169,7 +181,7 @@ impl Map {
                 let text = templater::feature(Feature {
                     phase,
                     number,
-                    name: one_line(&name, "name")?,
+                    name,
                     description: one_line_or_empty(description.as_deref(), "description")?,
                     depends: &depends,
                     milestone: &milestone,
@@ -200,6 +212,15 @@ impl Map {
                 let (phase, feature) = number;
                 let what = format!("Feature {phase}.{feature}");
                 let line = self.feature(number)?.line;
+                if let Some(depends) = depends {
+                    check_no_loop(
+                        number,
+                        depends,
+                        |n| self.feature_depends(n),
+                        |(p, f)| format!("Feature {p}.{f}"),
+                        self.features().len(),
+                    )?;
+                }
                 let block = line..self.next_heading(line, 4);
                 if let Some(milestone) = &milestone {
                     let value = self.milestone_list(std::slice::from_ref(milestone))?;
@@ -353,17 +374,37 @@ impl Map {
         })
     }
 
-    /// The names joined with `, `, after checking each milestone exists; empty for none.
+    /// The names, trimmed and joined with `, `, after checking each milestone exists; empty
+    /// for none.
     fn milestone_list(&self, names: &[String]) -> io::Result<String> {
         let known = self.milestones()?;
+        let mut list = Vec::new();
         for name in names {
+            let name = name.trim();
             if !known.iter().any(|(_, _, m)| m == name) {
                 return Err(invalid(format!(
                     "no milestone named {name:?}; add it with `rig map milestone add`"
                 )));
             }
+            list.push(name);
         }
-        Ok(names.join(", "))
+        Ok(list.join(", "))
+    }
+
+    /// The phase that phase `number` waits for, read from its `**Depends on:**` line.
+    fn phase_depends(&self, number: usize) -> Option<usize> {
+        let phase = self.phase(number).ok()?;
+        let own = phase.line..self.next_heading(phase.line, 6);
+        let value = self.field(own, "Depends on")?;
+        value.strip_prefix("Phase ")?.trim().parse().ok()
+    }
+
+    /// The feature that feature `number` waits for, read from its `**Depends on:**` line.
+    fn feature_depends(&self, number: (usize, usize)) -> Option<(usize, usize)> {
+        let feature = self.feature(number).ok()?;
+        let block = feature.line..self.next_heading(feature.line, 4);
+        let value = self.field(block, "Depends on")?;
+        crate::cli::feature_number(value.strip_prefix("Feature ")?.trim()).ok()
     }
 
     fn phases_heading(&self) -> io::Result<usize> {
@@ -486,6 +527,38 @@ fn one_line<'a>(text: &'a str, what: &str) -> io::Result<&'a str> {
 
 fn one_line_or_empty<'a>(text: Option<&'a str>, what: &str) -> io::Result<&'a str> {
     text.map_or(Ok(""), |text| one_line(text, what))
+}
+
+/// Fails if making `item` wait for `depends` would make a loop: `depends` is `item` itself,
+/// or already waits for `item` through its own `Depends on` chain. `depends_of` reads one
+/// step of the chain; at most `limit` steps are followed, so a loop written by hand ends.
+fn check_no_loop<T: Copy + PartialEq>(
+    item: T,
+    depends: T,
+    depends_of: impl Fn(T) -> Option<T>,
+    label: impl Fn(T) -> String,
+    limit: usize,
+) -> io::Result<()> {
+    if depends == item {
+        return Err(invalid(format!("{} cannot depend on itself", label(item))));
+    }
+    let mut at = depends;
+    for _ in 0..limit {
+        match depends_of(at) {
+            Some(next) if next == item => {
+                return Err(invalid(format!(
+                    "{} cannot depend on {}: {} already waits for {}",
+                    label(item),
+                    label(depends),
+                    label(depends),
+                    label(item)
+                )));
+            }
+            Some(next) => at = next,
+            None => break,
+        }
+    }
+    Ok(())
 }
 
 fn invalid(message: impl Into<String>) -> io::Error {

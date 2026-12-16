@@ -87,6 +87,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             reason,
             duplicate_of,
         } => {
+            one_line("reason", &reason)?;
             let path = editable(&project, &id)?;
             let mut text = fs::read_to_string(&path)?;
             if let Some(original) = &duplicate_of {
@@ -105,6 +106,10 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
         }
         IssueCommand::Comment { id, text, author } => {
             one_line("author", &author)?;
+            // A comment may span lines, but must say something.
+            if text.trim().is_empty() {
+                return Err(invalid("the comment must not be empty"));
+            }
             let path = editable(&project, &id)?;
             let updated = with_comment(&fs::read_to_string(&path)?, &author, &text);
             fs::write(&path, updated)?;

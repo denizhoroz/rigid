@@ -22,6 +22,11 @@ pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
     }
     // `create_dir`, not `create_dir_all`: an existing folder is an error, not reused.
     fs::create_dir(path).map_err(|e| match e.kind() {
+        // Suggest `rig init` only where it would work.
+        ErrorKind::AlreadyExists if path.join(".project").exists() => io::Error::new(
+            e.kind(),
+            format!("{} already exists and has a .project/", path.display()),
+        ),
         ErrorKind::AlreadyExists => io::Error::new(
             e.kind(),
             format!(

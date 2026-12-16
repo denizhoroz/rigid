@@ -1,0 +1,29 @@
+# The new command
+
+The `new` command creates a folder and a workspace inside it:
+
+```bash
+rig new <name> [path]
+```
+
+It creates the folder `<name>` inside `[path]`, then the workspace inside it, the same way [`rig init`] does.
+
+`<name>` is one folder name. `a/b`, `.` and `..` are refused; pass the parent as `[path]` instead.
+
+#### Specify a directory
+
+By default the folder is created in the current folder. Pass a path as the second argument to create it somewhere else. Missing parent folders in the path are created.
+
+```bash
+rig new my-app                # ./my-app
+rig new my-app ~/code         # ~/code/my-app
+```
+
+#### Existing folders
+
+If `<path>/<name>` already exists, `new` stops:
+
+- For a folder without a workspace, it prints ``<path> already exists; run `rig init` inside it instead``.
+- For a folder that already has one, it prints `<path> already exists and has a .project/`.
+
+[`rig init`]: init.md

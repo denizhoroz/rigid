@@ -2,7 +2,7 @@
 //! `rigid-docs/src/`, so they always match the installed version. Needs no workspace.
 
 use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 use std::process::Command;
 
@@ -99,15 +99,17 @@ pub fn run(page: Option<&str>, book: bool) -> io::Result<()> {
     }
     let Some(page) = page else {
         let width = PAGES.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
+        let mut out = io::stdout().lock();
         for &(name, text) in PAGES {
-            println!("{name:<width$}  {}", title(text));
+            writeln!(out, "{name:<width$}  {}", title(text))?;
         }
         return Ok(());
     };
     let text = find(page)?.replace("\r\n", "\n");
-    print!("{text}");
+    let mut out = io::stdout().lock();
+    write!(out, "{text}")?;
     if !text.ends_with('\n') {
-        println!();
+        writeln!(out)?;
     }
     Ok(())
 }

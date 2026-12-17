@@ -1,6 +1,6 @@
 ---
 name: rigid
-description: Work in a project that has a .project/ workspace managed by the rig CLI. Use at the start of every session in such a project, and whenever you plan, build, review or document work in it.
+description: Use when starting a session in a project that has a `.project/` workspace managed by the rig CLI, and whenever planning, building, reviewing or documenting work in it.
 ---
 
 # Working in a rigid workspace
@@ -16,7 +16,7 @@ description: Work in a project that has a .project/ workspace managed by the rig
 
 ## Rules
 
-- Create, move and edit issues, forms and the roadmap only through `rig`.
+- Create, move and change issues, forms and the roadmap only through `rig`. The one exception is an issue's sections (Description, criteria, Plan, Review), which no command writes: edit those in the issue file.
 - `PROJECT.md` is where the project starts. Only the user writes it. The roadmap, the issues and the empty `spec/` files take shape from it.
 - `spec/` is the source of truth. If `PROJECT.md`, a note, form or issue conflicts with a non-empty `spec/` file, `spec/` wins until the user decides otherwise in a form.
 - Never edit `.project/README.md` or `PROJECT.md`. Tell the user what to change in `PROJECT.md` instead.

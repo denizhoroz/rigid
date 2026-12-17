@@ -1,6 +1,7 @@
 //! `rig issue ...`: creates, lists, changes and moves issues. An issue is one file,
 //! `.project/issues/<status>/<id>.md`; the title lives only in its `title:` field.
 
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io::{self, ErrorKind, Write};
@@ -24,6 +25,23 @@ struct Meta {
     labels: Vec<String>,
     blocked_by: Vec<String>,
     feature: Option<String>,
+    parent: Option<String>,
+}
+
+/// Reads an issue's frontmatter, failing with the problem when it is missing or broken, the
+/// same problems `rig issue list` shows.
+fn read_meta(id: &str, path: &Path) -> io::Result<Meta> {
+    let text = fs::read_to_string(path)?;
+    let meta = if text.starts_with("---") {
+        workspace::frontmatter::<Meta>(&text)
+    } else {
+        Err("the file does not start with `---` frontmatter".to_string())
+    };
+    meta.and_then(|meta| match bad_value(&meta) {
+        Some(problem) => Err(problem),
+        None => Ok(meta),
+    })
+    .map_err(|e| invalid(&format!("{id} has bad frontmatter: {e}")))
 }
 
 /// Runs one `rig issue` subcommand.
@@ -85,6 +103,14 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             println!("Updated {id}");
         }
         IssueCommand::Move {
+            status: IssueStatus::Completed,
+            ..
+        } => {
+            return Err(invalid(
+                "only `rig issue approve` moves an issue to completed, after review",
+            ));
+        }
+        IssueCommand::Move {
             id,
             status,
             feature,
@@ -99,12 +125,10 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             let path = in_review(&project, &id)?;
             relocate(&project, &id, &path, IssueStatus::Completed)?;
             println!("Approved {id}: in-review → completed");
+            super::form::unblock(&project, &id)?;
         }
         IssueCommand::Reject { id, reason } => {
-            // A reason may span lines, like a comment, but must say something.
-            if reason.trim().is_empty() {
-                return Err(invalid("the reason must not be empty"));
-            }
+            one_line("reason", &reason)?;
             let path = in_review(&project, &id)?;
             // shortcut: reject takes no --author, so the CLI signs the reason, as archive does.
             let text = with_comment(
@@ -175,6 +199,12 @@ fn list(
                         .map_err(|e| format!("(bad frontmatter: {e})"))
                 });
             let row = match meta {
+                Ok(meta) if bad_value(&meta).is_some() => {
+                    format!(
+                        "(bad frontmatter: {})",
+                        bad_value(&meta).unwrap_or_default()
+                    )
+                }
                 Ok(meta) => {
                     if kind.is_some() && meta.kind != kind
                         || label.as_ref().is_some_and(|l| !meta.labels.contains(l))
@@ -216,29 +246,39 @@ fn move_issue(project: &Path, id: &str, to: IssueStatus) -> io::Result<()> {
     }
     let allowed = matches!(
         (from, to),
-        (Backlog, Todo)
-            | (Todo, InProgress)
-            | (InProgress, InReview)
-            | (InReview, Completed)
-            | (InReview, InProgress)
+        (Backlog, Todo) | (Todo, InProgress) | (InProgress, InReview) | (InReview, InProgress)
     );
     if !allowed {
         return Err(invalid(&format!(
             "cannot move {id} from {} to {}; issues go backlog → todo → in-progress → \
-             in-review → completed, or in-review → in-progress",
+             in-review, then `rig issue approve` or `rig issue reject`",
             name(from),
             name(to)
         )));
     }
-    if to == InProgress {
-        let meta: Meta = workspace::frontmatter(&fs::read_to_string(&path)?)
-            .map_err(|e| invalid(&format!("{id} has bad frontmatter: {e}")))?;
-        if !meta.blocked_by.is_empty() {
-            return Err(invalid(&format!(
-                "{id} is blocked by {}",
-                meta.blocked_by.join(", ")
-            )));
-        }
+    let meta = read_meta(id, &path)?;
+    if to == InProgress && !meta.blocked_by.is_empty() {
+        let mut finished = false;
+        let blockers: Vec<String> = meta
+            .blocked_by
+            .iter()
+            .map(|blocker| match find(project, blocker) {
+                Ok((status @ (Completed | Archived), _)) => {
+                    finished = true;
+                    format!("{blocker} ({})", name(status))
+                }
+                _ => blocker.clone(),
+            })
+            .collect();
+        let hint = if finished {
+            format!("; clear finished blockers with `rig issue set {id} --blocked-by <the rest>`")
+        } else {
+            String::new()
+        };
+        return Err(invalid(&format!(
+            "{id} is blocked by {}{hint}",
+            blockers.join(", ")
+        )));
     }
     relocate(project, id, &path, to)?;
     println!("Moved {id}: {} → {}", name(from), name(to));
@@ -250,7 +290,8 @@ fn move_issue(project: &Path, id: &str, to: IssueStatus) -> io::Result<()> {
 fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io::Result<()> {
     use IssueStatus::*;
     let value = format!("{}.{}", feature.0, feature.1);
-    let mut moved = 0;
+    super::map::check_feature(project, feature)?;
+    let (mut moved, mut matched) = (0, 0);
     // Issues already in `to` stay; completed and archived ones are a record.
     for &from in IssueStatus::value_variants() {
         if from == to || matches!(from, Completed | Archived) {
@@ -263,12 +304,19 @@ fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io:
             if meta.feature.as_deref() != Some(value.as_str()) {
                 continue;
             }
+            matched += 1;
             let id = workspace::stem(&path);
             match move_issue(project, &id, to) {
                 Ok(()) => moved += 1,
                 Err(e) => println!("Skipped {id}: {e}"),
             }
         }
+    }
+    if matched == 0 {
+        return Err(invalid(&format!(
+            "Feature {value} has no open issue outside {}",
+            name(to)
+        )));
     }
     if moved == 0 {
         return Err(invalid(&format!(
@@ -282,7 +330,7 @@ fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io:
 /// Finds an issue that waits for review: only those can be approved or rejected.
 fn in_review(project: &Path, id: &str) -> io::Result<PathBuf> {
     match find(project, id)? {
-        (IssueStatus::InReview, path) => Ok(path),
+        (IssueStatus::InReview, path) => read_meta(id, &path).map(|_| path),
         (status, _) => Err(invalid(&format!(
             "{id} is {}; only in-review issues can be approved or rejected",
             name(status)
@@ -309,6 +357,13 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
                 return Err(invalid("an issue cannot be its own parent"));
             }
             find(project, parent)?;
+            if reaches(project, parent, id, |meta| {
+                meta.parent.into_iter().collect()
+            }) {
+                return Err(invalid(&format!(
+                    "{id} cannot have parent {parent}: {id} is already above {parent}"
+                )));
+            }
         }
         text = set_field(&text, "parent", &or_null(parent.clone()))?;
     }
@@ -331,6 +386,11 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
                     return Err(invalid("an issue cannot block itself"));
                 }
                 find(project, blocker)?;
+                if reaches(project, blocker, id, |meta| meta.blocked_by) {
+                    return Err(invalid(&format!(
+                        "{id} cannot be blocked by {blocker}: {blocker} already waits for {id}"
+                    )));
+                }
                 items.push(blocker.clone());
             } else {
                 let form = workspace::item_name(blocker)?;
@@ -343,13 +403,18 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
                 items.push(templater::yaml(form.to_string()));
             }
         }
+        dedupe(&mut items);
         text = set_field(&text, "blocked_by", &format!("[{}]", items.join(", ")))?;
     }
     if let Some(labels) = &fields.label {
         for label in labels {
             one_line("label", label)?;
         }
-        let items: Vec<String> = labels.iter().map(|l| templater::yaml(l.clone())).collect();
+        let mut items: Vec<String> = labels
+            .iter()
+            .map(|l| templater::yaml(l.trim().to_string()))
+            .collect();
+        dedupe(&mut items);
         text = set_field(&text, "labels", &format!("[{}]", items.join(", ")))?;
     }
     Ok(text)
@@ -380,8 +445,47 @@ fn editable(project: &Path, id: &str) -> io::Result<PathBuf> {
             "{id} is {}; completed and archived issues are not changed",
             name(status)
         ))),
-        (_, path) => Ok(path),
+        (_, path) => read_meta(id, &path).map(|_| path),
     }
+}
+
+/// True if following `next` from issue `from` reaches issue `target`. Issues that cannot be
+/// read, and loops already in the files, end the walk instead of hanging it.
+fn reaches(project: &Path, from: &str, target: &str, next: fn(Meta) -> Vec<String>) -> bool {
+    let mut seen = HashSet::new();
+    let mut todo = vec![from.to_string()];
+    while let Some(id) = todo.pop() {
+        if id == target {
+            return true;
+        }
+        if !workspace::is_issue_id(&id) || !seen.insert(id.clone()) {
+            continue;
+        }
+        if let Ok((_, path)) = find(project, &id)
+            && let Ok(meta) = read_meta(&id, &path)
+        {
+            todo.extend(next(meta));
+        }
+    }
+    false
+}
+
+/// The problem with a `type` or `priority` value no command would write, if any.
+fn bad_value(meta: &Meta) -> Option<String> {
+    let check = |field: &str, value: &Option<String>, allowed: &[&str]| {
+        value
+            .as_deref()
+            .filter(|v| !allowed.contains(v))
+            .map(|v| format!("{field}: {v} is not one of {}", allowed.join(", ")))
+    };
+    check("type", &meta.kind, &["task", "bug", "feature"])
+        .or_else(|| check("priority", &meta.priority, &["high", "medium", "low"]))
+}
+
+/// Removes repeated items and keeps the first of each, in order.
+fn dedupe(items: &mut Vec<String>) {
+    let mut seen = HashSet::new();
+    items.retain(|item| seen.insert(item.clone()));
 }
 
 /// Picks a random ID that no issue uses yet.
@@ -405,12 +509,18 @@ fn new_id(project: &Path) -> String {
 
 /// Appends a comment, `### <author> · <time>` and the text, after the last section.
 fn with_comment(text: &str, author: &str, comment: &str) -> String {
-    format!(
-        "{}\n\n### {author} · {}\n\n{}\n",
-        text.trim_end(),
+    let added = format!(
+        "\n\n### {author} · {}\n\n{}\n",
         templater::now_utc(),
-        comment.trim()
-    )
+        comment.trim().replace("\r\n", "\n")
+    );
+    // Keep the file's line endings: a CRLF file gets a CRLF comment.
+    let added = if text.contains("\r\n") {
+        added.replace('\n', "\r\n")
+    } else {
+        added
+    };
+    format!("{}{added}", text.trim_end())
 }
 
 /// The command-line name of a value, which is also its frontmatter text or folder name.

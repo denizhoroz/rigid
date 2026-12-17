@@ -1,6 +1,6 @@
 ---
 name: rigid-notes
-description: Collect research into `notes/resources/` in a rigid workspace, from a web page, PDF, file or pasted text, with its source, date and the images it needs in `notes/assets/`. Use when the user hands you a link, file or text to keep, when an issue or draft needs outside facts, and before you run `rig note resource`.
+description: Use when the user hands over a link, file or pasted text to keep, when an issue or draft needs outside facts, or before running `rig note resource`.
 ---
 
 # Collecting resources
@@ -24,7 +24,7 @@ The CLI creates the file from the template. You fetch the source and fill it:
 rig note resource <name>
 ```
 
-`<name>`: the source, lowercase, words joined by hyphens, like `oauth-rfc-6749` or `stripe-webhooks-docs`. Name the source, not your task (`login-research` is a bad name). It must be unique across `notes/` and `forms/`.
+`<name>`: the source, lowercase, words joined by hyphens, like `oauth-rfc-6749` or `stripe-webhooks-docs`. Name the source, not your task (`login-research` is a bad name). For pasted text, name what it is, like `acme-release-notes-2026-12`. It must be unique across `notes/` and `forms/`.
 
 ## 3. Fill the frontmatter
 
@@ -33,9 +33,11 @@ rig note resource <name>
 | `title` | The source's own title |
 | `kind` | `research`, as set by the CLI. `reference` when it is documentation to look things up in: API docs, a standard, a manual |
 | `summary` | One sentence: what the source says that matters to this project. `rig note list` shows it |
+
+Keep the quotes around `title` and `summary`: a `:` in an unquoted value breaks the frontmatter.
 | `author` | `agent` |
 | `source` | The URL, the file name, or `"pasted"` |
-| `retrieved_at` | Now, in UTC: `2026-12-15T10:15:00Z` |
+| `retrieved_at` | Now, in UTC. Get it from `date -u +%Y-%m-%dT%H:%M:%SZ`; never guess it |
 
 ## 4. Write the body
 
@@ -49,7 +51,7 @@ The CLI already wrote the `# <title>` heading. Under it, replace the comment wit
 ## Content
 
 The parts of the source that matter to this project, in the source's own words
-and order. Keep its headings, code blocks, tables and numbers exactly.
+and order. Keep its headings one level below `## Content` (`###` and deeper), and its code blocks, tables and numbers exactly.
 
 ## Left out
 
@@ -79,10 +81,11 @@ and order. Keep its headings, code blocks, tables and numbers exactly.
 
 Never edit a resource once it is written. To bring one up to date:
 
-1. Collect the new version into a temporary name, and check it against the old one.
+1. Collect the new version into a temporary name, and check it against the old one. Save its assets under the old name (`<old-name>-<what>.<ext>`), so the embeds stay valid after step 3. A file with the same name replaces the old one.
 2. `rig note delete <old-name>`. It prints the files that still link to it.
-3. Create the new version under the old name (`rig note resource <old-name>`) and fill it from the temporary note, so those `[[links]]` stay valid. Then delete the temporary note.
+3. Create the new version under the old name (`rig note resource <old-name>`) and fill it from the temporary note, so those `[[links]]` stay valid. Keep the `created_at` rig wrote; copy `source` and `retrieved_at` from the temporary note. Then delete the temporary note.
 4. Delete assets that no note links to any more: search `.project/` for each file name in `notes/assets/<old-name>-*`.
+5. Open each file that step 2 listed. Where it states a fact the new version changed, update it: a draft directly, an issue as in step 7. A permanent note changes only when the user asks.
 
 ## 7. Link it
 
@@ -91,6 +94,14 @@ A resource is read only when something links to it, so link it where it is neede
 - From a draft or permanent note: `[[<name>]]` where the fact is used.
 - From an issue in `backlog/`: add `[[<name>]]` to its Description. From an issue past `backlog/`: `rig issue comment <id> "Research: [[<name>]]" --author agent`.
 - Never from `spec/`. `spec/` links only to `spec/`. Write the decided rule in `spec/` instead.
+
+## 8. Write a draft from resources
+
+Conclusions drawn from resources go in a draft, not in the resource:
+
+1. `rig note draft <name>`, then fill `title`, `kind` (`guide`, `reference` or `note`), `summary` and `author: agent`.
+2. Link every resource it uses with `[[<name>]]` where the fact is used.
+3. When it is finished, `rig note promote <name>` moves it to `notes/permanent/`.
 
 ## When done
 

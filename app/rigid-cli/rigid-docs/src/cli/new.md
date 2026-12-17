@@ -8,7 +8,7 @@ rig new <name> [path]
 
 It creates the folder `<name>` inside `[path]`, then the workspace inside it, the same way [`rig init`] does.
 
-`<name>` is one folder name. `a/b`, `.` and `..` are refused; pass the parent as `[path]` instead.
+`<name>` is one folder name. `a/b`, `.` and `..` are refused; pass the parent as `[path]` instead. Names no platform can use are refused too: empty names, `* ? " < > |`, a leading or trailing space, a trailing `.`, and names Windows reserves, like `con`.
 
 #### Specify a directory
 
@@ -25,5 +25,6 @@ If `<path>/<name>` already exists, `new` stops:
 
 - For a folder without a workspace, it prints ``<path> already exists; run `rig init` inside it instead``.
 - For a folder that already has one, it prints `<path> already exists and has a .project/`.
+- For a file, it prints `<path> already exists as a file`.
 
 [`rig init`]: init.md

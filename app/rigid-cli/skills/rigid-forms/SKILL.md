@@ -1,6 +1,6 @@
 ---
 name: rigid-forms
-description: Ask the user for decisions through forms in a rigid workspace, round by round, then apply the answers and delete the form. Use when a decision only the user can make blocks work, when the user asks to be questioned about a plan, and when `rig form list` shows answered questions.
+description: Use when a decision only the user can make blocks work, when the user asks to be questioned about a plan, or when `rig form list` shows answered questions.
 ---
 
 # Asking the user with forms
@@ -61,13 +61,15 @@ At the start of a session, and when the user says they answered, run `rig form l
 
 For the next round:
 
-1. Read the answers. An `Other:` answer you cannot act on without guessing becomes a new question.
-2. Remove the questions the answers made pointless: `rig form remove <name> <n>`.
+1. Read the answers. An `Other:` answer you cannot act on without guessing becomes a new question that quotes it.
+2. Remove the questions the answers made pointless: `rig form remove <name> <n>`. If such a question is answered, add `--discard-answer`.
 3. Reword the questions the answers changed: `rig form edit <name> <n> --question <text>`, or `--choices <choice>... --recommended <letter>`.
 4. Add the questions the answers opened: `rig form add`.
-5. Set `--completed` again, as in step 3. If the form was `yes` and the answers opened new questions, set it to `no` before adding them.
+5. Set `--completed` again, as in step 3. If the form was `yes` and the answers or a reopened question opened new questions, set it to `no` before adding them.
 
-Never edit or remove an answered question. Only when the user asks to reopen a decision, add `--discard-answer`.
+Never edit or remove an answered question, except in two cases, both with `--discard-answer`: the user asks to reopen it, or a reopened answer made it pointless. To reopen a question without changing it, run `rig form edit <name> <n> --recommended <its current letter> --discard-answer`.
+
+An open question that `spec/` now settles is removed (`rig form remove`): `spec/` wins. If that leaves the form with no question, delete it.
 
 The form is done when no question is left to ask: every branch of the tree visited, every fact looked up, nothing assumed.
 
@@ -76,7 +78,7 @@ The form is done when no question is left to ask: every branch of the tree visit
 Only a form that is `answered, complete`:
 
 1. Write each decision where it belongs:
-   - What the product does, how it looks, how it is built: the matching file in `spec/`.
+   - What the product does, how it looks, how it is built: the matching file in `spec/`, even when it is empty. What the user sees and does goes in `behavior/BEHAVIOR.md`; a technology, service, storage or login method in `architecture/ARCHITECTURE.md`; how it looks in `design/DESIGN.md`. A rule for one area only goes in that folder's `areas/<area>.md`. Create no other file. Write it as a rule with a one-line reason, as `rig skill spec-write` step 4 describes.
    - Phases, features and milestones: `rig map`.
    - An issue in `backlog/`: edit its sections. An issue past `backlog/`: `rig issue comment`.
 2. `rig form delete <name>`. This also removes the form from every issue's `blocked_by`.

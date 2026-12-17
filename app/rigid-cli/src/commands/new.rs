@@ -5,24 +5,40 @@ use std::io::{self, ErrorKind};
 use std::path::Path;
 
 use super::init;
+use crate::workspace;
 
 /// Creates `path/name` (`path` defaults to the current folder) and its missing parents,
 /// then the workspace inside it.
 pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
-    // A name is one folder: no separators, no `.` or `..`.
-    if Path::new(name).file_name() != Some(name.as_ref()) {
+    // A name is one folder: no separators, no `.` or `..`, nothing a platform refuses.
+    let problem = if Path::new(name).file_name() != Some(name.as_ref()) {
+        Some("pass the parent folder as [path]".to_string())
+    } else {
+        workspace::file_name_problem(name)
+    };
+    if let Some(problem) = problem {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
-            format!("{name} is not a valid project name; pass the parent folder as [path]"),
+            format!("{name:?} is not a valid project name: {problem}"),
         ));
     }
     let path = &path.unwrap_or(Path::new(".")).join(name);
     if let Some(parent) = path.parent() {
+        if parent.exists() && !parent.is_dir() {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                format!("{} is a file, not a folder", parent.display()),
+            ));
+        }
         fs::create_dir_all(parent)?;
     }
     // `create_dir`, not `create_dir_all`: an existing folder is an error, not reused.
     fs::create_dir(path).map_err(|e| match e.kind() {
         // Suggest `rig init` only where it would work.
+        ErrorKind::AlreadyExists if path.is_file() => io::Error::new(
+            e.kind(),
+            format!("{} already exists as a file", path.display()),
+        ),
         ErrorKind::AlreadyExists if path.join(".project").exists() => io::Error::new(
             e.kind(),
             format!("{} already exists and has a .project/", path.display()),

@@ -255,7 +255,8 @@ pub enum IssueCommand {
         #[command(flatten)]
         fields: IssueFields,
     },
-    /// Move an issue one step: backlog, todo, in-progress, in-review, completed.
+    /// Move an issue one step: backlog, todo, in-progress, in-review. Only
+    /// `rig issue approve` moves it on to completed.
     /// A failed review goes from in-review back to in-progress.
     #[command(allow_missing_positional = true)]
     #[command(group(clap::ArgGroup::new("which").required(true).args(["id", "feature"])))]
@@ -376,7 +377,7 @@ pub enum FormCommand {
         /// The question.
         question: String,
         /// Two or more choices; they get letters A, B, C... and Other: is added last.
-        #[arg(required = true, num_args = 2..)]
+        #[arg(required = true, num_args = 1..)]
         choices: Vec<String>,
         /// Letter of the recommended choice, marked [R].
         #[arg(long)]
@@ -392,7 +393,7 @@ pub enum FormCommand {
         #[arg(long)]
         question: Option<String>,
         /// New choices; they replace all choices. Needs --recommended.
-        #[arg(long, num_args = 2..)]
+        #[arg(long, num_args = 1..)]
         choices: Option<Vec<String>>,
         /// Letter of the recommended choice, marked [R].
         #[arg(long)]

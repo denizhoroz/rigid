@@ -22,9 +22,9 @@ in-review → in-progress   (review failed: rig issue reject)
 any open state → archived  (rig issue archive)
 ```
 
-- `rig issue move` allows only the moves above. Other moves fail and print the allowed path.
-- Moving to `in-progress` fails while `blocked_by` is not empty.
-- A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` stays there after that issue is completed or archived; clear it with `rig issue set <id> --blocked-by`.
+- `rig issue move` allows only the moves above. Other moves fail and print the allowed path. A move to `completed` always fails: only `rig issue approve` ends a review.
+- Moving to `in-progress` fails while `blocked_by` is not empty. The error marks blockers that are already completed or archived, and says how to clear them.
+- A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` is removed when `rig issue approve` completes it. An archived one stays; clear it with `rig issue set <id> --blocked-by`.
 - `completed` and `archived` issues are a record: `set`, `comment` and `archive` refuse to change them.
 - By convention issues leave `backlog/` and `in-review/` only when the user moves them or asks the agent to (see `.project/README.md`). The CLI does not check who runs it.
 
@@ -80,7 +80,7 @@ i-0gh6  backlog      feature  medium  Add login
 
 The columns are ID, status, type, priority and title.
 
-A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. A file with no frontmatter at all is listed with empty columns.
+A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. Broken means invalid YAML, a `---` that is never closed, or a `type` or `priority` no command would write. Commands that change an issue also refuse a file without frontmatter. A file with no frontmatter at all is listed with empty columns. Commands that change an issue refuse one with broken frontmatter.
 
 #### `--status`
 
@@ -109,7 +109,8 @@ It takes `--title`, `--priority`, and the same `--area`, `--parent`, `--feature`
 
 - List flags (`--blocked-by`, `--label`) replace the whole list. Given with no values, they clear it.
 - `--area ""`, `--parent ""` and `--feature ""` clear the field.
-- An issue cannot be its own parent or block itself.
+- An issue cannot be its own parent or block itself, and no loop is allowed: `B` cannot get `A` as parent when `A` already has `B` above it, and `B` cannot be blocked by `A` when `A` already waits for `B`.
+- Repeated labels and blockers are written once.
 - Only the changed frontmatter values are rewritten; `# comments` on those lines and the body stay.
 
 ## rig issue move
@@ -121,7 +122,7 @@ rig issue move i-0gh6 todo
 # Moved i-0gh6: backlog → todo
 ```
 
-The statuses are `backlog`, `todo`, `in-progress`, `in-review` and `completed`. Use [`rig issue archive`](#rig-issue-archive) for `archived`.
+The statuses are `backlog`, `todo`, `in-progress` and `in-review`; `completed` is refused, use [`rig issue approve`](#rig-issue-approve--reject). Use [`rig issue archive`](#rig-issue-archive) for `archived`.
 
 #### `--feature`
 
@@ -135,7 +136,7 @@ rig issue move --feature 1.2 todo
 
 - Issues already in the target status stay, and `completed` and `archived` issues are never moved.
 - An issue that cannot make the step, such as a blocked one, is skipped with its reason: `Skipped <id>: <reason>`.
-- It fails only when no issue moved.
+- It fails when the feature does not exist, when it has no open issue outside the target status, or when no issue moved.
 
 ## rig issue approve / reject
 
@@ -148,7 +149,7 @@ rig issue reject i-0gh6 --reason "Login fails with an empty password."
 # Rejected i-0gh6: in-review → in-progress
 ```
 
-Both work only on issues in `in-review/`. `reject` adds the comment `Rejected: <reason>`, signed `rig`; the reason must not be empty.
+Both work only on issues in `in-review/`. `approve` also removes the issue from every other issue's `blocked_by` and prints `Unblocked <file>` for each. `reject` adds the comment `Rejected: <reason>`, signed `rig`; the reason is one line, not empty.
 
 ## rig issue archive
 

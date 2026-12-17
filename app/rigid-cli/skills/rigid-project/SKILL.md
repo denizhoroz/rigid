@@ -1,6 +1,6 @@
 ---
 name: rigid-project
-description: Shape the roadmap, issues and empty spec files from `.project/PROJECT.md` in a rigid workspace, and apply the user's later changes to it. Use at the start of every session, after `rig project status`, and whenever that status is not `in sync`.
+description: Use when `rig project status` says `never synced` or `changed since the last sync`, or when the user asks to plan the project from `.project/PROJECT.md`.
 ---
 
 # Applying PROJECT.md
@@ -48,10 +48,12 @@ Then handle each change on its own:
 |---|---|
 | New goal or scope | Add milestones, phases or features (`rig skill roadmap`), and issues in `backlog/` if they belong to the current phase (`rig skill issues`). |
 | Reworded or changed goal or scope | Update the roadmap's names, descriptions and goals with `rig map ... set`. Update the matching issues in `backlog/`. Comment on matching issues that are past `backlog/` with `rig issue comment`. |
-| Removed or reduced goal or scope | One form that lists every affected phase, feature and issue, one question for each: keep, change or drop it. Change or archive nothing until the user answers. |
-| Disagrees with a non-empty `spec/` file | A form question: keep the spec, or change it to match `PROJECT.md`. `spec/` wins until the user answers. |
+| Removed or reduced goal or scope | A form that lists every affected phase, feature and issue, one question for each: keep, change or drop it. Change or archive nothing until the user answers. Then archive the issues of what was dropped (`rig issue archive`); a phase or feature with no issues needs only the next step. `rig map` cannot remove a feature or rename a milestone, so tell the user the exact `ROADMAP.md` lines to delete or rename. |
+| Disagrees with a non-empty `spec/` file | A form question: keep the spec, or change it to match `PROJECT.md`. `spec/` wins until the user answers. Leave the roadmap and issues on that topic as they are until then. |
 | Says something about an empty `spec/` file | Draft that file, as in step 2. |
 | Unclear, or open to more than one reading | A form question. Do not guess. |
+
+Put every question one change raises in one form, one question each.
 
 ## 4. Sync
 

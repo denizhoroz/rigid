@@ -24,7 +24,7 @@ $ rig note list
 drafts/auth-flow  Auth flow - How login works today.
 ```
 
-It shows `<folder>/<name>`, then `title - summary` from the frontmatter.
+It shows `<folder>/<name>`, then `title - summary` from the frontmatter. A note with neither shows `(no title or summary)`; one with broken frontmatter shows the problem.
 
 #### `--resources`, `--drafts`, `--permanent`
 
@@ -50,7 +50,7 @@ rig note promote auth-flow
 # Promoted auth-flow to notes/permanent/
 ```
 
-It fails if there is no such draft, or if `notes/permanent/` already has a note with that name.
+It fails if there is no such draft, if `notes/permanent/` already has a note with that name, or if the draft's frontmatter does not parse (an unquoted `:` in a value is the usual cause).
 
 ## rig note delete
 

@@ -31,10 +31,11 @@ When you use the `--list` flag, `rig` prints every skill with what it is for:
 
 ```text
 $ rig skill --list
-rigid  Work in a project that has a .project/ workspace managed by the rig CLI. Use at the start of every session…
+rigid                Use when starting a session in a project that has a `.project/` workspace managed by the rig CLI, and whenever planning, building, reviewing or documenting work in it.
+rigid-project        Use when `rig project status` says `never synced` or `changed since the last sync`, or when the user asks to plan the project from `.project/PROJECT.md`.
 ```
 
-Giving a topic together with `--list` is a usage error.
+Each description is printed whole, on one line. Giving a topic together with `--list` is a usage error.
 
 #### Available skills
 

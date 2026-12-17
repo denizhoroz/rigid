@@ -28,7 +28,7 @@ rig docs cli/form
 rig docs workspace
 ```
 
-- A page's name is its path in the documentation without `.md`. A folder's first page is named after the folder (`cli`, `format`); the first page of all is `introduction`.
+- A page's name is its path in the documentation without `.md`; a trailing `.md` is accepted too. A folder's first page is named after the folder (`cli`, `format`); the first page of all is `introduction`.
 - The last part of a name is enough when only one page has it: `workspace` prints `guide/workspace`. `form` matches both `cli/form` and `format/form`, so it fails and names both.
 - An unknown page fails with a hint to run `rig docs`.
 

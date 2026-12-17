@@ -33,18 +33,56 @@ pub fn find() -> io::Result<PathBuf> {
     Ok(project)
 }
 
-/// Checks a note or form name. Accepts `<name>` or `<name>.md` and returns `<name>`.
-/// Rejects anything but a plain file name, so `../../ROADMAP` or `C:/x` can never reach a
-/// file outside its folder.
+/// Checks a note or form name. Accepts `<name>` or `<name>.md`, trims spaces, and returns
+/// `<name>`. Rejects anything but a plain file name, so `../../ROADMAP` or `C:/x` can never
+/// reach a file outside its folder, and `#`, `|`, `[` and `]`, which break `[[name]]` links.
 pub fn item_name(name: &str) -> io::Result<&str> {
-    let name = name.strip_suffix(".md").unwrap_or(name);
-    if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':']) {
-        return Err(io::Error::new(
+    let name = name.trim();
+    let name = name.strip_suffix(".md").unwrap_or(name).trim_end();
+    let problem = if name.starts_with('.') {
+        Some("it starts with `.`".to_string())
+    } else if name.contains(['#', '[', ']']) {
+        Some("`#`, `[` and `]` break [[name]] links".to_string())
+    } else {
+        file_name_problem(name)
+    };
+    match problem {
+        Some(problem) => Err(io::Error::new(
             ErrorKind::InvalidInput,
-            format!("invalid name {name:?}: use a plain file name like <name> or <name>.md"),
-        ));
+            format!(
+                "invalid name {name:?}: {problem}; use a plain file name like <name> or <name>.md"
+            ),
+        )),
+        None => Ok(name),
     }
-    Ok(name)
+}
+
+/// Why `name` cannot be a file or folder name on every platform, or `None` if it can.
+pub fn file_name_problem(name: &str) -> Option<String> {
+    const RESERVED: &[&str] = &[
+        "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+        "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    ];
+    let stem = name
+        .split('.')
+        .next()
+        .unwrap_or(name)
+        .trim_end()
+        .to_ascii_lowercase();
+    if name.trim().is_empty() {
+        Some("it is empty".into())
+    } else if let Some(c) = name
+        .chars()
+        .find(|c| c.is_control() || r#"/\:*?"<>|"#.contains(*c))
+    {
+        Some(format!("it contains {c:?}"))
+    } else if name != name.trim() || name.ends_with('.') {
+        Some("it starts or ends with a space, or ends with `.`".into())
+    } else if RESERVED.contains(&stem.as_str()) {
+        Some(format!("{stem:?} is reserved on Windows"))
+    } else {
+        None
+    }
 }
 
 /// Fails if a note or form already uses `name`: names are unique across `notes/` and `forms/`.
@@ -87,16 +125,22 @@ pub fn is_issue_id(name: &str) -> bool {
 }
 
 /// Reads the YAML frontmatter between the leading `---` lines. A file without frontmatter
-/// gives the default.
-pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, yaml_serde::Error> {
+/// gives the default; one whose `---` is never closed is an error.
+pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, String> {
     let Some(rest) = text
         .strip_prefix("---\n")
         .or_else(|| text.strip_prefix("---\r\n"))
     else {
         return Ok(T::default());
     };
-    let end = rest.find("\n---").map_or(0, |i| i + 1);
-    yaml_serde::from_str(&rest[..end])
+    let end = if rest.starts_with("---") {
+        0
+    } else {
+        rest.find("\n---")
+            .map(|i| i + 1)
+            .ok_or("the frontmatter has no closing `---` line")?
+    };
+    yaml_serde::from_str(&rest[..end]).map_err(|e| e.to_string())
 }
 
 /// Returns the `.md` files directly in `dir`, sorted. A missing folder has none.

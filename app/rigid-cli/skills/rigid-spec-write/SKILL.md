@@ -1,6 +1,6 @@
 ---
 name: rigid-spec-write
-description: Write or rewrite the `spec/` files of a project from its existing code (behavior, design, architecture, conventions and the MODEL.md files). Use when a project has code but `spec/` is empty, incomplete or out of date, or when the user asks to document how the project works.
+description: Use when a project has code but its `spec/` files are empty, incomplete or out of date, or when the user asks to document how the project works.
 ---
 
 # Writing spec/ from an existing codebase

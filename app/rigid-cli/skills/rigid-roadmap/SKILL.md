@@ -1,6 +1,6 @@
 ---
 name: rigid-roadmap
-description: Plan and maintain `.project/ROADMAP.md` in a rigid workspace (milestones, phases, features, their status and the current phase). Use when the user asks for a plan or what to work on next, when an answered form decides scope, and when issues of a roadmap feature start or are completed.
+description: Use when planning or changing phases, features or milestones in `.project/ROADMAP.md`, when the user asks what to work on next, or when an issue of a roadmap feature starts or is completed.
 ---
 
 # Managing the roadmap
@@ -29,7 +29,7 @@ The roadmap is mostly the user's decisions: scope, order and what counts as done
 
 - What `PROJECT.md`, `spec/` or the user already said, you use. Do not ask again.
 - Scope, order or a milestone nobody decided: ask with a form (`rig skill forms`). Do not guess, and do not leave it out.
-- Never add a phase, feature or milestone the user did not ask for. If the plan has a gap, ask about it.
+- Never add a phase, feature or milestone that `PROJECT.md`, a form or the user's request does not ask for. If the plan has a gap, ask about it.
 
 ## 3. Write good parts
 
@@ -41,7 +41,7 @@ The roadmap is mostly the user's decisions: scope, order and what counts as done
 
 **Feature:** one vertical slice that works end to end, like an issue but bigger. It is split into a few issues later (`rig skill issues`).
 - If it can't be described in one line, split it into two features.
-- `--milestone`: the milestone it counts toward. Every feature that the user can see should have one.
+- `--milestone`: the milestone it counts toward, if one was decided. With none decided, leave it out; never add one to fill this field.
 
 **Names, descriptions, goals:** one line each, say what the thing does, and no file paths or code. These lines are read by people deciding what comes next.
 
@@ -70,7 +70,7 @@ Status is `planned`, `in-progress` or `completed`. The CLI does not update it fr
 | The first issue of a feature moves to `in-progress/` | `rig map feature set <n.m> --status in-progress` |
 | Every issue of a feature that is not archived is in `completed/` | `rig map feature set <n.m> --status completed` |
 | The first feature of a phase starts | `rig map phase set <n> --status in-progress` |
-| Every feature of a phase is `Completed` | `rig map phase set <n> --status completed`, then `rig map current <next>` |
+| Every feature of a phase is `Completed` | `rig map phase set <n> --status completed`, then `rig map current <next>`, and split the next phase's features into issues (`rig skill issues`) |
 
 - A feature with no issues yet is not `Completed`. Split it into issues first.
 - Milestones tick and untick themselves after every change. When the CLI prints `Milestone reached: <name>`, tell the user.
@@ -92,4 +92,4 @@ Run `rig map` and tell the user, one line per change: what was added or changed,
 - Edit `ROADMAP.md` by hand.
 - Mark a feature or phase `completed` while one of its issues is still open.
 - Put issue IDs, file paths or how to build something in the roadmap. That belongs in issues.
-- Plan phases the user did not ask for, or reorder ones they set.
+- Plan phases that `PROJECT.md`, a form or the user's request does not ask for, or reorder ones the user set.

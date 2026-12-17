@@ -1,6 +1,6 @@
 ---
 name: rigid-spec-apply
-description: Bring an existing codebase in line with a `spec/` that it does not follow yet, by comparing every spec rule with the code and turning each gap into a roadmap feature and backlog issues. Use when spec files were written or imported for a project whose code came first, or when the user asks whether the code matches the spec.
+description: Use when `spec/` was written or imported after the code, or when the user asks whether the code matches `spec/`.
 ---
 
 # Applying spec/ to an existing codebase

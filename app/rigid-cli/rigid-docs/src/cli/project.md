@@ -20,6 +20,8 @@ PROJECT.md: changed since the last sync
 | `PROJECT.md: in sync` | The file is the same as at the last sync. |
 | `PROJECT.md: changed since the last sync` | The user changed it. It says that it changed, not what changed. |
 
+Both subcommands fail, and write nothing, when `PROJECT.md` is missing or `config.yaml` is not valid YAML.
+
 Line endings are not a change, so a git checkout that turns `\n` into `\r\n` keeps it in sync.
 
 ## rig project sync

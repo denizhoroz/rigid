@@ -46,6 +46,6 @@ You can edit names, goals and descriptions freely. Keep:
 - the `**Field:** value` lines, each starting at the beginning of its line;
 - the `- [ ] name` milestone lines.
 
-`Status` and `Issues` are written by the CLI; do not edit them.
+`Status` is written by the CLI; do not edit it. `Issues` is not filled in yet and stays `None` (see [Not available yet](../not-available-yet.md)).
 
 How the roadmap is changed from the command line is described in [the map command](../cli/map.md).

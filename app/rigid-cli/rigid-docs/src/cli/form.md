@@ -78,7 +78,7 @@ rig form add login-method "Which login?" "Email" "GitHub" --recommended B
 ```
 
 - The question and each choice are one line, not empty; spaces around them are trimmed. A line break could add fake questions or ticked boxes, so it is refused.
-- It takes 2 to 25 choices. They get letters `A`, `B`, `C`...; `Other:` is added last.
+- It takes 2 to 25 choices. They get letters `A`, `B`, `C`...; `Other:` is added last. Repeated choices are not checked; give each choice once, and never `Other:` itself.
 - Questions are numbered one past the highest number in the form.
 
 #### `--recommended`

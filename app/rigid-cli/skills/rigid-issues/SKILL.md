@@ -1,6 +1,6 @@
 ---
 name: rigid-issues
-description: Create issues in a rigid workspace, one at a time or by splitting a roadmap phase, feature or large request into several. Use whenever you are about to run `rig issue new`.
+description: Use when about to run `rig issue new`, or when splitting a roadmap phase, feature or large request into issues.
 ---
 
 # Creating issues
@@ -13,7 +13,7 @@ New issues go to `backlog/`. The user approves them by moving them to `todo/`. D
 
 - `rig issue list`, then `rig issue list --status archived` and `--status completed`. If an issue already covers the request, comment on it with `rig issue comment` instead of creating one.
 - For a roadmap phase or feature, read it in `rig map`. Read only the spec files the work touches.
-- Find the project's verify commands (test, lint, build) in `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one.
+- Find the project's verify commands (test, lint, build) in `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one. If there are none yet, ask the user in a form which commands to use (`rig skill forms`) and write the answer into `spec/architecture/CONVENTIONS.md`. Until then, end each criterion with a step the user can take. Once the answer is written, rewrite the criteria of the issues in `backlog/` to name the commands; comment on issues past it.
 
 ## 2. Choose the type
 
@@ -48,16 +48,16 @@ rig issue new "<title>" --type feature --author agent --priority medium --area <
 - `--area`: the spec area the issue touches, if the spec has areas.
 - `--feature <n.m>`: the roadmap feature the issue belongs to.
 - `--parent <id>`: when splitting an existing issue, its slices name it as parent.
-- `--blocked-by`: issues that must be completed first, and open forms.
+- `--blocked-by`: issues that must be completed first, and open forms. When a roadmap feature `Depends on` another, its issues are blocked by the issues of that feature they need.
 - `--priority`: `high`, `medium` (default) or `low`.
 
-Then fill the sections of each new file in `issues/backlog/`. Leave `## Plan`, `## Review` and `## Comments` empty.
+Then fill the sections of each new file in `issues/backlog/`. No command writes them: edit the file, and replace each `<!-- -->` placeholder with the text. Leave `## Plan`, `## Review` and `## Comments` empty.
 
 ## 6. Write the issue
 
 **Title:** imperative, under 80 characters: `Add login with email`. A bug title is the symptom, not a guessed cause: `Login page shows a blank screen after submit`.
 
-**Description:** what the user can do once it is built, and why. For a roadmap feature, link it with `--feature <n.m>` so `rig issue move --feature` can move its issues together.
+**Description:** what the user can do once it is built, and why. For a roadmap feature, link it with `--feature <n.m>` so `rig issue move --feature` can move its issues together. Work outside every feature, like a chore found in review, gets no `--feature`.
 
 **Acceptance criteria / Done when:** 2 to 5 lines, each `- [ ]`.
 
@@ -78,7 +78,7 @@ Then fill the sections of each new file in `issues/backlog/`. Leave `## Plan`, `
 
 ## Do not
 
-- Write file paths, function names or code in an issue. Files move and get renamed; the `## Plan` holds them.
+- Write code file paths, function names or code in an issue. Files move and get renamed; the `## Plan` holds them. Links to `spec/` files are fine, and so are names the user types or sees: a command, a data file they open.
 - Write how to build it. That is the Plan's job, written when the issue starts.
 - Rewrite an issue that has left `backlog/`. Add a comment with `rig issue comment` instead.
 - Create one issue for several unrelated changes.

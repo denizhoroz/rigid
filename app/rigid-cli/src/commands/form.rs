@@ -359,6 +359,11 @@ fn completed(text: &str) -> Result<bool, String> {
 fn delete(project: &Path, name: &str) -> io::Result<()> {
     fs::remove_file(form_path(project, name)?)?;
     println!("Deleted forms/{name}.md");
+    unblock(project, name)
+}
+
+/// Removes `name`, a form or an issue ID, from `blocked_by` in every issue.
+pub(super) fn unblock(project: &Path, name: &str) -> io::Result<()> {
     for issue in workspace::md_files_deep(&project.join("issues"))? {
         let Ok(text) = fs::read_to_string(&issue) else {
             continue;

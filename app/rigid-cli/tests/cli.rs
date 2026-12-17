@@ -123,7 +123,8 @@ fn init_creates_tree_and_refuses_an_existing_workspace() {
             && !config.contains("description"),
         "{config}"
     );
-    for file in ["spec/design/MODEL.md"] {
+    {
+        let file = "spec/design/MODEL.md";
         assert_eq!(
             fs::read(project.join(file)).unwrap().len(),
             0,
@@ -492,12 +493,12 @@ fn form_rejects_bad_input() {
         &["form", "add", "pick", "Q", "a", "b", "--recommended", "C"],
     ));
     assert!(other.contains("--recommended must be one of"), "{other}");
-    // One choice is a clap usage error: exit code 2.
-    let one = rig(
+    // One choice gets the same message as too many.
+    let one = failed(rig(
         &dir,
         &["form", "add", "pick", "Q", "a", "--recommended", "A"],
-    );
-    assert_eq!(one.status.code(), Some(2));
+    ));
+    assert!(one.contains("give 2 to 25 choices"), "{one}");
 }
 
 #[test]
@@ -742,8 +743,14 @@ fn issue_lifecycle_new_set_move_comment_archive() {
     );
     ok(rig(&dir, &["form", "delete", "provider"]));
     ok(rig(&dir, &["issue", "move", &a, "in-progress"]));
-    assert!(failed(rig(&dir, &["issue", "move", &a, "completed"])).contains("cannot move"));
+    assert!(
+        failed(rig(&dir, &["issue", "move", &a, "completed"])).contains("only `rig issue approve`")
+    );
     ok(rig(&dir, &["issue", "move", &a, "in-review"]));
+    // Only approve ends a review.
+    assert!(
+        failed(rig(&dir, &["issue", "move", &a, "completed"])).contains("only `rig issue approve`")
+    );
     ok(rig(
         &dir,
         &[
@@ -1258,7 +1265,7 @@ fn skill_prints_the_built_in_skills_anywhere() {
     let list = ok(rig(&dir, &["skill", "--list"]));
     let first = list.lines().next().unwrap();
     assert!(
-        first.starts_with("rigid ") && first.contains("  Work in a project"),
+        first.starts_with("rigid ") && first.contains("  Use when starting a session"),
         "{list}"
     );
     assert!(list.contains("\nrigid-issues-manage  "), "{list}");
@@ -1292,8 +1299,10 @@ fn issue_approve_and_reject_take_only_in_review_issues() {
         ok(rig(&dir, &["issue", "move", &id, step]));
     }
 
-    let empty = failed(rig(&dir, &["issue", "reject", &id, "--reason", " "]));
-    assert!(empty.contains("reason must not be empty"), "{empty}");
+    for reason in [" ", "two\nlines"] {
+        let bad = failed(rig(&dir, &["issue", "reject", &id, "--reason", reason]));
+        assert!(bad.contains("reason must be one non-empty line"), "{bad}");
+    }
     let rejected = ok(rig(
         &dir,
         &["issue", "reject", &id, "--reason", "Tests fail."],
@@ -1486,4 +1495,162 @@ fn project_status_tracks_project_md_until_synced() {
     assert_eq!(status(&dir), "PROJECT.md: in sync\n");
     let config = fs::read_to_string(dir.join(".project/config.yaml")).unwrap();
     assert_eq!(config.matches("project_synced:").count(), 1, "{config}");
+}
+
+#[test]
+fn project_refuses_a_broken_config_and_names_a_missing_project_md() {
+    let dir = fresh_dir("project-broken");
+    ok(rig(&dir, &["init"]));
+    let config = dir.join(".project/config.yaml");
+    fs::write(&config, "foo: [bar\n").unwrap();
+    let err = failed(rig(&dir, &["project", "sync"]));
+    assert!(err.contains("config.yaml:"), "{err}");
+    assert_eq!(
+        fs::read_to_string(&config).unwrap(),
+        "foo: [bar\n",
+        "nothing written"
+    );
+
+    fs::write(&config, "version: 0.0.1\n").unwrap();
+    fs::remove_file(dir.join(".project/PROJECT.md")).unwrap();
+    let err = failed(rig(&dir, &["project", "status"]));
+    assert!(err.contains("no PROJECT.md"), "{err}");
+}
+
+#[test]
+fn names_are_trimmed_and_checked_before_any_file_is_written() {
+    let dir = fresh_dir("names");
+    ok(rig(&dir, &["init"]));
+    ok(rig(&dir, &["note", "draft", "  spaced  "]));
+    assert!(dir.join(".project/notes/drafts/spaced.md").is_file());
+    for bad in ["   ", "a|b", "a*b", "a#b", "a]]b", "con", "nul.txt"] {
+        let err = failed(rig(&dir, &["note", "draft", bad]));
+        assert!(err.contains("invalid name"), "{bad:?}: {err}");
+    }
+    for bad in ["a*b", "con", "trailing."] {
+        let err = failed(rig(&dir, &["new", bad]));
+        assert!(err.contains("not a valid project name"), "{bad:?}: {err}");
+    }
+    fs::write(dir.join("afile"), "").unwrap();
+    let err = failed(rig(&dir, &["new", "x", "afile"]));
+    assert!(err.contains("is a file, not a folder"), "{err}");
+}
+
+#[test]
+fn issues_report_broken_files_and_refuse_loops_and_repeats() {
+    let dir = workspace_with_roadmap("issue-checks");
+    let issues = dir.join(".project/issues");
+    let new = |title: &str| {
+        created_id(&ok(rig(
+            &dir,
+            &["issue", "new", title, "--type", "task", "--author", "a"],
+        )))
+    };
+    let (a, b) = (new("A"), new("B"));
+
+    // Repeats are written once.
+    ok(rig(&dir, &["issue", "set", &a, "--label", "x", "x", "y"]));
+    let text = fs::read_to_string(issues.join(format!("backlog/{a}.md"))).unwrap();
+    assert!(text.contains("labels: [\"x\", \"y\"]"), "{text}");
+
+    // Loops through blocked_by and parent are refused.
+    ok(rig(&dir, &["issue", "set", &a, "--blocked-by", &b, &b]));
+    let err = failed(rig(&dir, &["issue", "set", &b, "--blocked-by", &a]));
+    assert!(err.contains("already waits for"), "{err}");
+    ok(rig(&dir, &["issue", "set", &a, "--parent", &b]));
+    let err = failed(rig(&dir, &["issue", "set", &b, "--parent", &a]));
+    assert!(err.contains("is already above"), "{err}");
+
+    // A finished blocker is named, with how to clear it.
+    for step in ["todo", "in-progress", "in-review"] {
+        ok(rig(&dir, &["issue", "move", &b, step]));
+    }
+    // Approving clears the issue from blocked_by; one set by hand later is named.
+    let approved = ok(rig(&dir, &["issue", "approve", &b]));
+    assert!(
+        approved.contains(&format!("Unblocked issues/backlog/{a}.md")),
+        "{approved}"
+    );
+    ok(rig(&dir, &["issue", "set", &a, "--blocked-by", &b]));
+    ok(rig(&dir, &["issue", "move", &a, "todo"]));
+    let err = failed(rig(&dir, &["issue", "move", &a, "in-progress"]));
+    assert!(
+        err.contains("(completed)") && err.contains("--blocked-by"),
+        "{err}"
+    );
+
+    // --feature tells a missing feature and one with nothing to move apart.
+    let err = failed(rig(&dir, &["issue", "move", "--feature", "9.9", "todo"]));
+    assert!(err.contains("no Feature 9.9"), "{err}");
+    let err = failed(rig(&dir, &["issue", "move", "--feature", "1.1", "todo"]));
+    assert!(err.contains("has no open issue outside todo"), "{err}");
+
+    // Broken files are listed with the problem and refused by commands that change them.
+    fs::write(issues.join("todo/i-bbbb.md"), "---\nid: i-bbbb\ntitle: x\n").unwrap();
+    fs::write(issues.join("todo/i-cccc.md"), "---\ntype: wat\n---\n").unwrap();
+    let list = ok(rig(&dir, &["issue", "list"]));
+    assert!(list.contains("no closing `---`"), "{list}");
+    assert!(list.contains("type: wat is not one of"), "{list}");
+    fs::write(issues.join("todo/i-dddd.md"), "no frontmatter\n").unwrap();
+    for id in ["i-bbbb", "i-cccc", "i-dddd"] {
+        let err = failed(rig(&dir, &["issue", "comment", id, "hi", "--author", "a"]));
+        assert!(err.contains("bad frontmatter"), "{id}: {err}");
+    }
+
+    // Labels are trimmed before repeats are dropped; CRLF files get CRLF comments.
+    ok(rig(&dir, &["issue", "set", &a, "--label", "x", " x "]));
+    let path = issues.join(format!("todo/{a}.md"));
+    assert!(
+        fs::read_to_string(&path)
+            .unwrap()
+            .contains("labels: [\"x\"]")
+    );
+    let crlf = fs::read_to_string(&path).unwrap().replace('\n', "\r\n");
+    fs::write(&path, crlf).unwrap();
+    ok(rig(
+        &dir,
+        &["issue", "comment", &a, "one\ntwo", "--author", "a"],
+    ));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(
+        !text.replace("\r\n", "").contains('\n'),
+        "mixed line endings: {text:?}"
+    );
+
+    // Repeated end milestones are written once.
+    ok(rig(
+        &dir,
+        &[
+            "map",
+            "phase",
+            "set",
+            "1",
+            "--end-milestones",
+            "Milestone name",
+            " Milestone name",
+        ],
+    ));
+    let roadmap = fs::read_to_string(dir.join(".project/ROADMAP.md")).unwrap();
+    assert!(
+        roadmap.contains("**End milestones:** Milestone name\n"),
+        "{roadmap}"
+    );
+}
+
+#[test]
+fn promote_refuses_a_broken_draft_and_new_names_a_file() {
+    let dir = fresh_dir("promote-broken");
+    ok(rig(&dir, &["init"]));
+    ok(rig(&dir, &["note", "draft", "guide"]));
+    let draft = dir.join(".project/notes/drafts/guide.md");
+    let text = fs::read_to_string(&draft).unwrap();
+    let broken = text.replacen("summary:", "summary: How: it works\nx:", 1);
+    fs::write(&draft, broken.replacen("x:", "summary2: a: b", 1)).unwrap();
+    let err = failed(rig(&dir, &["note", "promote", "guide"]));
+    assert!(err.contains("bad frontmatter"), "{err}");
+    assert!(draft.is_file(), "the draft stays");
+
+    fs::write(dir.join("afile"), "").unwrap();
+    let err = failed(rig(&dir, &["new", "afile"]));
+    assert!(err.contains("already exists as a file"), "{err}");
 }

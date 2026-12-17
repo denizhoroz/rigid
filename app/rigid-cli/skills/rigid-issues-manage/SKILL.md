@@ -1,6 +1,6 @@
 ---
 name: rigid-issues-manage
-description: Move issues through the stages of a rigid workspace (backlog, todo, in-progress, in-review, completed, archived) and keep each stage's sections, blockers and roadmap status right. Use whenever you are about to run `rig issue move`, `approve`, `reject` or `archive`, start or finish work on an issue, or the user reviews one.
+description: Use when about to run `rig issue move`, `approve`, `reject` or `archive`, when starting or finishing work on an issue, or when the user reviews one.
 ---
 
 # Moving issues through the stages
@@ -68,9 +68,14 @@ Only when every Plan step is ticked and every acceptance criterion (or `Done whe
 The user reviews. Approve or reject only when the user asks.
 
 - **Approve:** `rig issue approve <id>`. Then:
-  - Find the open issues blocked by this one: search `.project/issues/` for its ID in `blocked_by`. Clear it from each one with `rig issue set <other> --blocked-by <remaining>`.
+  - It also clears this issue from every `blocked_by` and prints `Unblocked <file>` for each. Those issues may now start.
   - If every issue of its roadmap feature that is not archived is now completed, set the feature to `completed` (`rig skill roadmap`).
-- **Reject:** `rig issue reject <id> --reason "<what is wrong, one line>"`. Before you work on it again, read the `Rejected:` comment. Add new Plan steps for the fix under the old ones, and don't delete the old steps.
+- **Reject:** `rig issue reject <id> --reason "<what is wrong, one line>"`. Then rework it:
+  1. Read the `Rejected:` comment.
+  2. If the problem lies outside this issue's criteria, it becomes a new issue in `backlog/` (`rig skill issues`), or a comment on the issue that covers it. Tell the user, and fix here only what this issue's criteria cover.
+  3. Add new Plan steps for the fix under the old ones. Don't delete the old steps.
+  4. Untick every criterion. Run each check again, and tick it only when it passes.
+  5. Update `## Review` for the new state, and add the rejection and the fix under **Decisions / deviations**.
 
 ## 6. Archive
 

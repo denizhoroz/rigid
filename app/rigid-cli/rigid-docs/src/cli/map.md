@@ -39,7 +39,7 @@ Phase 1: Core (Planned)
   1.2 Signup (Planned)
 ```
 
-A new `ROADMAP.md` has only the `# Status` and `# Phases` headings. The first `rig map current` adds the `**Current Phase:**` line under `# Status`, and the first `rig map milestone add` adds `## Milestones` at the top of `# Phases`.
+A new `ROADMAP.md` has only the `# Status` and `# Phases` headings, so `rig map` prints only `Milestones:`. The first `rig map current` adds the `**Current Phase:**` line under `# Status`, and the first `rig map milestone add` adds `## Milestones` at the top of `# Phases`.
 
 ## rig map current
 

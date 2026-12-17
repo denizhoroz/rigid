@@ -1,6 +1,6 @@
 # The init command
 
-The `init` command creates the [workspace] in the current folder:
+The `init` command creates the [workspace] in the current folder. Inside a folder that is already part of a workspace, it creates a second, nested one; run it at the project root:
 
 ```bash
 rig init

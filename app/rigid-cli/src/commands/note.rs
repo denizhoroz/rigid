@@ -63,7 +63,7 @@ fn list(project: &Path, folders: &[&str]) -> io::Result<()> {
                     (Some(title), Some(summary)) => format!("{title} - {summary}"),
                     (Some(title), None) => title,
                     (None, Some(summary)) => summary,
-                    (None, None) => String::new(),
+                    (None, None) => "(no title or summary)".to_string(),
                 },
                 Err(e) => format!("(bad frontmatter: {e})"),
             };
@@ -114,6 +114,12 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
         };
         return Err(io::Error::new(ErrorKind::NotFound, message));
     }
+    workspace::frontmatter::<Meta>(&fs::read_to_string(&from)?).map_err(|e| {
+        io::Error::new(
+            ErrorKind::InvalidData,
+            format!("notes/drafts/{name}.md has bad frontmatter: {e}; fix it before promoting"),
+        )
+    })?;
     // shortcut: exists-then-rename can race with another writer; fine for one person at a
     // terminal.
     if to.exists() {

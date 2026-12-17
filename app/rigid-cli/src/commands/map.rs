@@ -406,7 +406,9 @@ impl Map {
                     "no milestone named {name:?}; add it with `rig map milestone add`"
                 )));
             }
-            list.push(name);
+            if !list.contains(&name) {
+                list.push(name);
+            }
         }
         Ok(list.join(", "))
     }

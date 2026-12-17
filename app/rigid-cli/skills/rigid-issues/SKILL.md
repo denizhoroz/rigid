@@ -1,0 +1,88 @@
+---
+name: rigid-issues
+description: Create issues in a rigid workspace, one at a time or by splitting a roadmap phase, feature or large request into several. Use whenever you are about to run `rig issue new`.
+---
+
+# Creating issues
+
+An issue is a prompt for a future session that knows nothing of this one. It says what to build and why, and how to check it is done. How to build it is written later, in `## Plan`, when the issue starts.
+
+New issues go to `backlog/`. The user approves them by moving them to `todo/`. Do not move them yourself unless the user asks.
+
+## 1. Read first
+
+- `rig issue list`, then `rig issue list --status archived` and `--status completed`. If an issue already covers the request, comment on it with `rig issue comment` instead of creating one.
+- For a roadmap phase or feature, read it in `rig map`. Read only the spec files the work touches.
+- Find the project's verify commands (test, lint, build) in `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one.
+
+## 2. Choose the type
+
+| Type | When | Sections you fill |
+|---|---|---|
+| `feature` | The user can do something new | Description, Acceptance criteria, Out of scope |
+| `bug` | Something that worked, or should work, does not | What happened, Expected, Steps to reproduce, Logs, Out of scope |
+| `task` | No change the user sees: setup, refactor, docs | Description, Done when, Out of scope |
+
+## 3. Split the work
+
+- One issue is one vertical slice: it works end to end and can be checked on its own. Never split by layer ("the database part", "the UI part").
+- Each issue fits one fresh session. If it needs more than 5 criteria, split it.
+- Work that makes later issues easier (a refactor, a setup step) is its own `task`, created first.
+- A refactor too wide for one session: one issue adds the new way, the next ones move callers in batches, a last one removes the old way.
+- A single request needs no splitting when it already fits these rules.
+
+## 4. Settle what is unknown
+
+- Facts you can find (code, spec, notes): find them. Do not ask.
+- Decisions only the user can make: create a form with `rig form new <name> --context <text> --author agent` and put its name in the issue's `blocked_by`. Do not guess, and do not leave the decision out.
+- Never add scope the user did not ask for. Never drop a rule the user set.
+
+## 5. Create, blockers first
+
+Create issues in the order they depend on each other, so each blocker has an ID before it is referenced:
+
+```bash
+rig issue new "<title>" --type feature --author agent --priority medium --area <area> --blocked-by <id> <form>
+```
+
+- `--area`: the spec area the issue touches, if the spec has areas.
+- `--feature <n.m>`: the roadmap feature the issue belongs to.
+- `--parent <id>`: when splitting an existing issue, its slices name it as parent.
+- `--blocked-by`: issues that must be completed first, and open forms.
+- `--priority`: `high`, `medium` (default) or `low`.
+
+Then fill the sections of each new file in `issues/backlog/`. Leave `## Plan`, `## Review` and `## Comments` empty.
+
+## 6. Write the issue
+
+**Title:** imperative, under 80 characters: `Add login with email`. A bug title is the symptom, not a guessed cause: `Login page shows a blank screen after submit`.
+
+**Description:** what the user can do once it is built, and why. For a roadmap feature, link it with `--feature <n.m>` so `rig issue move --feature` can move its issues together.
+
+**Acceptance criteria / Done when:** 2 to 5 lines, each `- [ ]`.
+
+- Each one passes or fails on its own. Two people checking it must reach the same answer.
+- Cover failure paths, not only the happy path.
+- End each with how to check it: a verify command, or a step the user can take.
+- No vague words: fast, clean, good, simple, works well.
+
+| Bad | Good |
+|---|---|
+| `- [ ] Login works` | `- [ ] A registered user with the right password reaches the dashboard: cargo test login_ok` |
+| `- [ ] Handle errors` | `- [ ] A wrong password shows "Wrong email or password" and no session is created: cargo test login_wrong_password` |
+| `- [ ] Fast enough` | `- [ ] The issue list of 1000 issues prints in under 1 second: time rig issue list` |
+
+**Bug sections:** `What happened` quotes the error exactly, so it can be found by search. `Steps to reproduce` starts from a clean state. `Expected` ends with the command that proves the fix.
+
+**Out of scope:** what a reader might expect in this issue but belongs elsewhere. Name the issue that covers it, if one exists.
+
+## Do not
+
+- Write file paths, function names or code in an issue. Files move and get renamed; the `## Plan` holds them.
+- Write how to build it. That is the Plan's job, written when the issue starts.
+- Rewrite an issue that has left `backlog/`. Add a comment with `rig issue comment` instead.
+- Create one issue for several unrelated changes.
+
+## When done
+
+Tell the user, one line per issue: ID, title, type, and what blocks it. Remind them the issues are in `backlog/` until they move them to `todo/`.

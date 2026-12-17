@@ -19,7 +19,9 @@ fn main() -> ExitCode {
         cli::Command::Form { command } => commands::form::run(command),
         cli::Command::Issue { command } => commands::issue::run(command),
         cli::Command::Map { command } => commands::map::run(command),
+        cli::Command::Project { command } => commands::project::run(command),
         cli::Command::Skill { topic, list } => commands::skill::run(topic.as_deref(), list),
+        cli::Command::Docs { page, book } => commands::docs::run(page.as_deref(), book),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

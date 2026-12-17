@@ -10,7 +10,41 @@ use crate::workspace;
 /// Every skill: its folder name and its `SKILL.md`. The first is the entry skill that
 /// `rig skill` prints with no topic. A skill folder with a `SKILL.md` must be listed here;
 /// a test checks it.
-pub const SKILLS: &[(&str, &str)] = &[("rigid", include_str!("../skills/rigid/SKILL.md"))];
+pub const SKILLS: &[(&str, &str)] = &[
+    ("rigid", include_str!("../skills/rigid/SKILL.md")),
+    (
+        "rigid-project",
+        include_str!("../skills/rigid-project/SKILL.md"),
+    ),
+    (
+        "rigid-roadmap",
+        include_str!("../skills/rigid-roadmap/SKILL.md"),
+    ),
+    (
+        "rigid-issues",
+        include_str!("../skills/rigid-issues/SKILL.md"),
+    ),
+    (
+        "rigid-issues-manage",
+        include_str!("../skills/rigid-issues-manage/SKILL.md"),
+    ),
+    (
+        "rigid-forms",
+        include_str!("../skills/rigid-forms/SKILL.md"),
+    ),
+    (
+        "rigid-notes",
+        include_str!("../skills/rigid-notes/SKILL.md"),
+    ),
+    (
+        "rigid-spec-write",
+        include_str!("../skills/rigid-spec-write/SKILL.md"),
+    ),
+    (
+        "rigid-spec-apply",
+        include_str!("../skills/rigid-spec-apply/SKILL.md"),
+    ),
+];
 
 /// The frontmatter every skill starts with.
 #[derive(Deserialize, Default)]

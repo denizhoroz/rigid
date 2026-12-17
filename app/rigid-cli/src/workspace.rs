@@ -148,6 +148,62 @@ pub fn stem(path: &Path) -> String {
         .into_owned()
 }
 
+/// Replaces the value of `key:` in the frontmatter, and keeps the line's comment and the
+/// rest of the file byte for byte.
+pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
+    let mut updated = String::with_capacity(text.len() + value.len());
+    let mut found = false;
+    let mut in_frontmatter = false;
+    for (index, line) in text.split_inclusive('\n').enumerate() {
+        if line.trim_end() == "---" {
+            in_frontmatter = index == 0;
+        }
+        let rest = line
+            .strip_prefix(key)
+            .and_then(|rest| rest.strip_prefix(':'))
+            .filter(|_| in_frontmatter && !found);
+        match rest {
+            Some(rest) => {
+                found = true;
+                updated.push_str(&format!("{key}: {value}{}", after_value(rest)));
+            }
+            None => updated.push_str(line),
+        }
+    }
+    if !found {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            format!("the frontmatter has no `{key}:` field"),
+        ));
+    }
+    Ok(updated)
+}
+
+/// Returns what follows a YAML value on its line: spaces, the `# comment`, the line ending.
+fn after_value(rest: &str) -> &str {
+    let body = rest.trim_start();
+    let end = match body.as_bytes().first() {
+        Some(b'"') => {
+            let mut escaped = false;
+            body.char_indices()
+                .skip(1)
+                .find(|&(_, c)| {
+                    let closing = c == '"' && !escaped;
+                    escaped = c == '\\' && !escaped;
+                    closing
+                })
+                .map_or(body.len(), |(i, _)| i + 1)
+        }
+        Some(b'[') => body.find(']').map_or(body.len(), |i| i + 1),
+        // A plain value ends where its comment starts.
+        _ => {
+            let comment = body.find(" #").unwrap_or(body.len());
+            body[..comment].trim_end().len()
+        }
+    };
+    &body[end..]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,5 +223,26 @@ mod tests {
         ] {
             assert!(item_name(bad).is_err(), "{bad:?} must be rejected");
         }
+    }
+
+    #[test]
+    fn set_field_keeps_comments_and_body() {
+        let text = "---\ntitle: \"A # b\"  # note\narea: null               # optional\n\
+                    blocked_by: [i-aaaa]  # ids\n---\narea: body\n";
+        let text = set_field(text, "title", "\"New\"").unwrap();
+        let text = set_field(&text, "area", "\"auth\"").unwrap();
+        let text = set_field(&text, "blocked_by", "[]").unwrap();
+        assert_eq!(
+            text,
+            "---\ntitle: \"New\"  # note\narea: \"auth\"               # optional\n\
+             blocked_by: []  # ids\n---\narea: body\n"
+        );
+        assert!(set_field(&text, "missing", "x").is_err());
+    }
+
+    #[test]
+    fn after_value_handles_escaped_quotes_and_crlf() {
+        assert_eq!(after_value(" \"a \\\" # b\" # c\r\n"), " # c\r\n");
+        assert_eq!(after_value(" plain\r\n"), "\r\n");
     }
 }

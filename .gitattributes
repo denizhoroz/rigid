@@ -1,0 +1,3 @@
+# Text files are stored and checked out with LF, so `include_str!` builds the same
+# skills, templates and docs into `rig` on every platform.
+* text=auto eol=lf

@@ -1,0 +1,6 @@
+- [ ] audit docs
+- [ ] rig map initially print -> map empty
+- [ ] write the skills
+  - [ ] run duplicate scan, token optimization
+  - [ ] skills are for agents, not humans
+- [ ] visual interactive constantly open terminal ratatui? > rigid command

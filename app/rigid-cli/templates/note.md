@@ -1,13 +1,12 @@
 ---
 title: {{ title|yaml }}
-kind: {{ kind }}  # research | reference | guide | note
-summary: {{ summary|yaml }}  # one sentence, shown by rig note list
-author: {{ author|yaml }}  # GitHub username, or agent
+kind: {{ kind }}
+summary: {{ summary|yaml }}
+author: {{ author|yaml }}
 created_at: {{ created_at }}
 {%- if resource %}
-# resources/ only
-source: {{ source|yaml }}  # URL, file name, or "pasted"
-retrieved_at: {{ retrieved_at }}  # when the source was read; it may have changed since
+source: {{ source|yaml }}
+retrieved_at: {{ retrieved_at }}
 {%- endif %}
 ---
 {%- if resource %}

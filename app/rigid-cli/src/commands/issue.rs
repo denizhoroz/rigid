@@ -10,6 +10,7 @@ use clap::ValueEnum;
 use serde::Deserialize;
 
 use crate::cli::{IssueCommand, IssueFields, IssueStatus};
+use crate::workspace::set_field;
 use crate::{templater, workspace};
 
 /// The frontmatter fields the issue commands read.
@@ -22,6 +23,7 @@ struct Meta {
     priority: Option<String>,
     labels: Vec<String>,
     blocked_by: Vec<String>,
+    feature: Option<String>,
 }
 
 /// Runs one `rig issue` subcommand.
@@ -73,6 +75,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
                 && priority.is_none()
                 && fields.area.is_none()
                 && fields.parent.is_none()
+                && fields.feature.is_none()
                 && fields.blocked_by.is_none()
                 && fields.label.is_none();
             if nothing {
@@ -81,7 +84,38 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             fs::write(&path, apply(&project, &id, text, &fields)?)?;
             println!("Updated {id}");
         }
-        IssueCommand::Move { id, status } => move_issue(&project, &id, status)?,
+        IssueCommand::Move {
+            id,
+            status,
+            feature,
+        } => match feature {
+            Some(feature) => move_feature(&project, feature, status)?,
+            None => {
+                let id = id.expect("clap requires an ID or --feature");
+                move_issue(&project, &id, status)?;
+            }
+        },
+        IssueCommand::Approve { id } => {
+            let path = in_review(&project, &id)?;
+            relocate(&project, &id, &path, IssueStatus::Completed)?;
+            println!("Approved {id}: in-review → completed");
+        }
+        IssueCommand::Reject { id, reason } => {
+            // A reason may span lines, like a comment, but must say something.
+            if reason.trim().is_empty() {
+                return Err(invalid("the reason must not be empty"));
+            }
+            let path = in_review(&project, &id)?;
+            // shortcut: reject takes no --author, so the CLI signs the reason, as archive does.
+            let text = with_comment(
+                &fs::read_to_string(&path)?,
+                "rig",
+                &format!("Rejected: {reason}"),
+            );
+            fs::write(&path, text)?;
+            relocate(&project, &id, &path, IssueStatus::InProgress)?;
+            println!("Rejected {id}: in-review → in-progress");
+        }
         IssueCommand::Archive {
             id,
             reason,
@@ -211,6 +245,51 @@ fn move_issue(project: &Path, id: &str, to: IssueStatus) -> io::Result<()> {
     Ok(())
 }
 
+/// Moves every open issue whose `feature:` is `feature` one step to `to`. An issue that
+/// cannot make the step is skipped with its reason; fails only if none moved.
+fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io::Result<()> {
+    use IssueStatus::*;
+    let value = format!("{}.{}", feature.0, feature.1);
+    let mut moved = 0;
+    // Issues already in `to` stay; completed and archived ones are a record.
+    for &from in IssueStatus::value_variants() {
+        if from == to || matches!(from, Completed | Archived) {
+            continue;
+        }
+        for path in workspace::md_files(&project.join("issues").join(name(from)))? {
+            let Ok(meta) = workspace::frontmatter::<Meta>(&fs::read_to_string(&path)?) else {
+                continue;
+            };
+            if meta.feature.as_deref() != Some(value.as_str()) {
+                continue;
+            }
+            let id = workspace::stem(&path);
+            match move_issue(project, &id, to) {
+                Ok(()) => moved += 1,
+                Err(e) => println!("Skipped {id}: {e}"),
+            }
+        }
+    }
+    if moved == 0 {
+        return Err(invalid(&format!(
+            "no issue of Feature {value} moved to {}",
+            name(to)
+        )));
+    }
+    Ok(())
+}
+
+/// Finds an issue that waits for review: only those can be approved or rejected.
+fn in_review(project: &Path, id: &str) -> io::Result<PathBuf> {
+    match find(project, id)? {
+        (IssueStatus::InReview, path) => Ok(path),
+        (status, _) => Err(invalid(&format!(
+            "{id} is {}; only in-review issues can be approved or rejected",
+            name(status)
+        ))),
+    }
+}
+
 /// Moves the issue file at `path` into the `to` status folder.
 fn relocate(project: &Path, id: &str, path: &Path, to: IssueStatus) -> io::Result<()> {
     let folder = project.join("issues").join(name(to));
@@ -232,6 +311,17 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
             find(project, parent)?;
         }
         text = set_field(&text, "parent", &or_null(parent.clone()))?;
+    }
+    if let Some(feature) = &fields.feature {
+        let value = if feature.is_empty() {
+            "null".to_string()
+        } else {
+            let number = crate::cli::feature_number(feature).map_err(|e| invalid(&e))?;
+            super::map::check_feature(project, number)?;
+            // Quoted: a bare 1.10 is the YAML number 1.1.
+            templater::yaml(format!("{}.{}", number.0, number.1))
+        };
+        text = set_field(&text, "feature", &value)?;
     }
     if let Some(blockers) = &fields.blocked_by {
         let mut items = Vec::new();
@@ -313,59 +403,6 @@ fn new_id(project: &Path) -> String {
     }
 }
 
-/// Replaces the value of `key:` in the frontmatter, and keeps the line's comment and the
-/// rest of the file byte for byte.
-fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
-    let mut updated = String::with_capacity(text.len() + value.len());
-    let mut found = false;
-    let mut in_frontmatter = false;
-    for (index, line) in text.split_inclusive('\n').enumerate() {
-        if line.trim_end() == "---" {
-            in_frontmatter = index == 0;
-        }
-        let rest = line
-            .strip_prefix(key)
-            .and_then(|rest| rest.strip_prefix(':'))
-            .filter(|_| in_frontmatter && !found);
-        match rest {
-            Some(rest) => {
-                found = true;
-                updated.push_str(&format!("{key}: {value}{}", after_value(rest)));
-            }
-            None => updated.push_str(line),
-        }
-    }
-    if !found {
-        return Err(invalid(&format!("the issue has no `{key}:` field")));
-    }
-    Ok(updated)
-}
-
-/// Returns what follows a YAML value on its line: spaces, the `# comment`, the line ending.
-fn after_value(rest: &str) -> &str {
-    let body = rest.trim_start();
-    let end = match body.as_bytes().first() {
-        Some(b'"') => {
-            let mut escaped = false;
-            body.char_indices()
-                .skip(1)
-                .find(|&(_, c)| {
-                    let closing = c == '"' && !escaped;
-                    escaped = c == '\\' && !escaped;
-                    closing
-                })
-                .map_or(body.len(), |(i, _)| i + 1)
-        }
-        Some(b'[') => body.find(']').map_or(body.len(), |i| i + 1),
-        // A plain value ends where its comment starts.
-        _ => {
-            let comment = body.find(" #").unwrap_or(body.len());
-            body[..comment].trim_end().len()
-        }
-    };
-    &body[end..]
-}
-
 /// Appends a comment, `### <author> · <time>` and the text, after the last section.
 fn with_comment(text: &str, author: &str, comment: &str) -> String {
     format!(
@@ -402,30 +439,4 @@ fn one_line(what: &str, value: &str) -> io::Result<()> {
 
 fn invalid(message: &str) -> io::Error {
     io::Error::new(ErrorKind::InvalidInput, message)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn set_field_keeps_comments_and_body() {
-        let text = "---\ntitle: \"A # b\"  # note\narea: null               # optional\n\
-                    blocked_by: [i-aaaa]  # ids\n---\narea: body\n";
-        let text = set_field(text, "title", "\"New\"").unwrap();
-        let text = set_field(&text, "area", "\"auth\"").unwrap();
-        let text = set_field(&text, "blocked_by", "[]").unwrap();
-        assert_eq!(
-            text,
-            "---\ntitle: \"New\"  # note\narea: \"auth\"               # optional\n\
-             blocked_by: []  # ids\n---\narea: body\n"
-        );
-        assert!(set_field(&text, "missing", "x").is_err());
-    }
-
-    #[test]
-    fn after_value_handles_escaped_quotes_and_crlf() {
-        assert_eq!(after_value(" \"a \\\" # b\" # c\r\n"), " # c\r\n");
-        assert_eq!(after_value(" plain\r\n"), "\r\n");
-    }
 }

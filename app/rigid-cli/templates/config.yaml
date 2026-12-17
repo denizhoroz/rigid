@@ -2,7 +2,6 @@ version: 0.0.1
 
 project:
   name: {{ name|yaml }}
-  description: ""
 
 agent_files:
   - AGENTS.md

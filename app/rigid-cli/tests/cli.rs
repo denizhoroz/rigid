@@ -66,6 +66,37 @@ fn workspace_with_notes(tag: &str) -> PathBuf {
     dir
 }
 
+/// Returns a workspace whose roadmap has `Milestone name`, `Phase 1: Phase name` and
+/// `Feature 1.1: Feature name`.
+fn workspace_with_roadmap(tag: &str) -> PathBuf {
+    let dir = fresh_dir(tag);
+    ok(rig(&dir, &["init"]));
+    let milestone = "Milestone name";
+    for args in [
+        &["map", "milestone", "add", milestone][..],
+        &[
+            "map",
+            "phase",
+            "add",
+            "Phase name",
+            "--end-milestones",
+            milestone,
+        ],
+        &[
+            "map",
+            "feature",
+            "add",
+            "1",
+            "Feature name",
+            "--milestone",
+            milestone,
+        ],
+    ] {
+        ok(rig(&dir, args));
+    }
+    dir
+}
+
 #[test]
 fn init_creates_tree_and_refuses_an_existing_workspace() {
     let dir = fresh_dir("init");
@@ -88,7 +119,8 @@ fn init_creates_tree_and_refuses_an_existing_workspace() {
     assert!(
         config.contains("version: 0.0.1")
             && config.contains(&format!("  name: \"{folder}\"\n"))
-            && !config.contains("modules"),
+            && !config.contains("modules")
+            && !config.contains("description"),
         "{config}"
     );
     for file in ["spec/design/MODEL.md"] {
@@ -470,8 +502,7 @@ fn form_rejects_bad_input() {
 
 #[test]
 fn map_adds_and_changes_the_roadmap() {
-    let dir = fresh_dir("map");
-    ok(rig(&dir, &["init"]));
+    let dir = workspace_with_roadmap("map");
     let roadmap = dir.join(".project/ROADMAP.md");
     // Text written by hand must survive every change.
     let text = fs::read_to_string(&roadmap).unwrap();
@@ -559,9 +590,34 @@ fn map_adds_and_changes_the_roadmap() {
 }
 
 #[test]
-fn map_rejects_bad_input() {
-    let dir = fresh_dir("map-bad");
+fn map_fills_a_new_empty_roadmap() {
+    let dir = fresh_dir("map-empty");
     ok(rig(&dir, &["init"]));
+    let roadmap = dir.join(".project/ROADMAP.md");
+    let text = fs::read_to_string(&roadmap).unwrap();
+    assert!(
+        !text.contains("## ") && !text.contains("**Current Phase:**"),
+        "{text}"
+    );
+
+    // No milestones yet: a phase needs none, and the first milestone adds the heading.
+    ok(rig(&dir, &["map", "phase", "add", "Core"]));
+    ok(rig(&dir, &["map", "milestone", "add", "MVP"]));
+    ok(rig(&dir, &["map", "current", "1"]));
+    let text = fs::read_to_string(&roadmap).unwrap();
+    let at = |s: &str| {
+        text.find(s)
+            .unwrap_or_else(|| panic!("no {s:?} in:\n{text}"))
+    };
+    assert!(at("# Status") < at("**Current Phase:** Phase 1"));
+    assert!(at("**Current Phase:** Phase 1") < at("# Phases"));
+    assert!(at("# Phases") < at("## Milestones\n\n- [ ] MVP\n\n## Phase 1: Core\n"));
+    assert!(!text.contains("\n\n\n"), "no doubled blank lines:\n{text}");
+}
+
+#[test]
+fn map_rejects_bad_input() {
+    let dir = workspace_with_roadmap("map-bad");
     for (args, message) in [
         (&["map", "feature", "add", "9", "X"][..], "no Phase 9"),
         (
@@ -667,7 +723,7 @@ fn issue_lifecycle_new_set_move_comment_archive() {
         "{text}"
     );
     assert!(text.contains("labels: [\"auth\", \"ui\"]\n"), "{text}");
-    assert!(text.contains("blocked_by: [\"provider\"]  "), "{text}");
+    assert!(text.contains("blocked_by: [\"provider\"]\n"), "{text}");
     assert!(
         text.contains("## What happened") && !text.contains("github:"),
         "{text}"
@@ -714,7 +770,7 @@ fn issue_lifecycle_new_set_move_comment_archive() {
     ));
     let text = fs::read_to_string(issues.join(format!("backlog/{b}.md"))).unwrap();
     assert!(
-        text.contains(&format!("parent: {a}  ")) && text.contains("area: \"auth\"  "),
+        text.contains(&format!("parent: {a}\n")) && text.contains("area: \"auth\"\n"),
         "{text}"
     );
 
@@ -731,7 +787,7 @@ fn issue_lifecycle_new_set_move_comment_archive() {
         ],
     ));
     let text = fs::read_to_string(issues.join(format!("archived/{b}.md"))).unwrap();
-    assert!(text.contains(&format!("duplicate_of: {a}  ")) && text.contains("Archived: Dropped."));
+    assert!(text.contains(&format!("duplicate_of: {a}\n")) && text.contains("Archived: Dropped."));
     assert!(failed(rig(&dir, &["issue", "set", &b, "--title", "X"])).contains("not changed"));
     assert!(
         !ok(rig(&dir, &["issue", "list"])).contains(&b),
@@ -874,8 +930,7 @@ fn form_add_prints_the_name_without_md() {
 
 #[test]
 fn milestone_names_are_trimmed() {
-    let dir = fresh_dir("map-trim");
-    ok(rig(&dir, &["init"]));
+    let dir = workspace_with_roadmap("map-trim");
     assert_eq!(
         ok(rig(&dir, &["map", "milestone", "add", "  MVP  "])),
         "Added milestone MVP\n"
@@ -902,8 +957,7 @@ fn milestone_names_are_trimmed() {
 
 #[test]
 fn map_refuses_dependency_loops() {
-    let dir = fresh_dir("map-loop");
-    ok(rig(&dir, &["init"]));
+    let dir = workspace_with_roadmap("map-loop");
     ok(rig(&dir, &["map", "phase", "add", "Two", "--depends", "1"]));
     ok(rig(
         &dir,
@@ -940,8 +994,7 @@ fn map_refuses_dependency_loops() {
 
 #[test]
 fn map_survives_a_dependency_loop_written_by_hand() {
-    let dir = fresh_dir("map-hand-loop");
-    ok(rig(&dir, &["init"]));
+    let dir = workspace_with_roadmap("map-hand-loop");
     ok(rig(&dir, &["map", "phase", "add", "Two", "--depends", "1"]));
     ok(rig(&dir, &["map", "phase", "add", "Three"]));
     let path = dir.join(".project/ROADMAP.md");
@@ -1203,7 +1256,16 @@ fn skill_prints_the_built_in_skills_anywhere() {
     assert_eq!(ok(rig(&dir, &["skill", "rigid"])), entry);
 
     let list = ok(rig(&dir, &["skill", "--list"]));
-    assert!(list.starts_with("rigid  Work in a project"), "{list}");
+    let first = list.lines().next().unwrap();
+    assert!(
+        first.starts_with("rigid ") && first.contains("  Work in a project"),
+        "{list}"
+    );
+    assert!(list.contains("\nrigid-issues-manage  "), "{list}");
+    assert!(
+        ok(rig(&dir, &["skill", "issues-manage"])).starts_with("# Moving issues"),
+        "the rigid- prefix is optional"
+    );
 
     let stderr = failed(rig(&dir, &["skill", "nope"]));
     assert!(stderr.contains("no skill named \"nope\""), "{stderr}");
@@ -1213,4 +1275,215 @@ fn skill_prints_the_built_in_skills_anywhere() {
         rig(&dir, &["skill", "rigid", "--list"]).status.code(),
         Some(2)
     );
+}
+
+#[test]
+fn issue_approve_and_reject_take_only_in_review_issues() {
+    let dir = fresh_dir("issue-review");
+    ok(rig(&dir, &["init"]));
+    let issues = dir.join(".project/issues");
+    let id = created_id(&ok(rig(
+        &dir,
+        &["issue", "new", "T", "--type", "task", "--author", "a"],
+    )));
+    let early = failed(rig(&dir, &["issue", "approve", &id]));
+    assert!(early.contains("is backlog; only in-review"), "{early}");
+    for step in ["todo", "in-progress", "in-review"] {
+        ok(rig(&dir, &["issue", "move", &id, step]));
+    }
+
+    let empty = failed(rig(&dir, &["issue", "reject", &id, "--reason", " "]));
+    assert!(empty.contains("reason must not be empty"), "{empty}");
+    let rejected = ok(rig(
+        &dir,
+        &["issue", "reject", &id, "--reason", "Tests fail."],
+    ));
+    assert!(rejected.contains("in-review → in-progress"), "{rejected}");
+    let text = fs::read_to_string(issues.join(format!("in-progress/{id}.md"))).unwrap();
+    assert!(text.contains("Rejected: Tests fail."), "{text}");
+
+    ok(rig(&dir, &["issue", "move", &id, "in-review"]));
+    let approved = ok(rig(&dir, &["issue", "approve", &id]));
+    assert!(approved.contains("in-review → completed"), "{approved}");
+    assert!(issues.join(format!("completed/{id}.md")).is_file());
+}
+
+#[test]
+fn issue_move_by_feature_moves_every_issue_that_can_step() {
+    let dir = workspace_with_roadmap("issue-feature");
+    let issues = dir.join(".project/issues");
+    let new = |title: &str, extra: &[&str]| {
+        let mut args = vec!["issue", "new", title, "--type", "task", "--author", "a"];
+        args.extend_from_slice(extra);
+        created_id(&ok(rig(&dir, &args)))
+    };
+    let a = new("A", &["--feature", "1.1"]);
+    let b = new("B", &["--feature", "1.1"]);
+    let blocked = new("C", &["--feature", "1.1", "--blocked-by", &a]);
+    let other = new("D", &[]);
+    let text = fs::read_to_string(issues.join(format!("backlog/{a}.md"))).unwrap();
+    assert!(text.contains("feature: \"1.1\"\n"), "{text}");
+    for (value, error) in [("9.9", "no Feature 9.9"), ("x", "not a feature number")] {
+        let stderr = failed(rig(
+            &dir,
+            &[
+                "issue",
+                "new",
+                "X",
+                "--type",
+                "task",
+                "--author",
+                "a",
+                "--feature",
+                value,
+            ],
+        ));
+        assert!(stderr.contains(error), "{value}: {stderr}");
+    }
+
+    let out = ok(rig(&dir, &["issue", "move", "--feature", "1.1", "todo"]));
+    for id in [&a, &b, &blocked] {
+        assert!(
+            out.contains(&format!("Moved {id}: backlog → todo")),
+            "{out}"
+        );
+    }
+    assert!(
+        issues.join(format!("backlog/{other}.md")).is_file(),
+        "other features stay"
+    );
+
+    let out = ok(rig(
+        &dir,
+        &["issue", "move", "--feature", "1.1", "in-progress"],
+    ));
+    assert!(
+        out.contains(&format!("Moved {a}")) && out.contains(&format!("Moved {b}")),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!("Skipped {blocked}: {blocked} is blocked by {a}")),
+        "{out}"
+    );
+    // Only the blocked issue is left to move, so nothing moves.
+    let none = failed(rig(
+        &dir,
+        &["issue", "move", "--feature", "1.1", "in-progress"],
+    ));
+    assert!(
+        none.contains("no issue of Feature 1.1 moved to in-progress"),
+        "{none}"
+    );
+
+    // An ID and --feature together, or neither, are usage errors.
+    for args in [
+        &["issue", "move", &a, "--feature", "1.1", "todo"][..],
+        &["issue", "move", "todo"],
+    ] {
+        assert_eq!(rig(&dir, args).status.code(), Some(2), "{args:?}");
+    }
+
+    ok(rig(&dir, &["issue", "set", &other, "--feature", ""]));
+    let text = fs::read_to_string(issues.join(format!("backlog/{other}.md"))).unwrap();
+    assert!(text.contains("feature: null\n"), "{text}");
+}
+
+#[test]
+fn form_completed_says_whether_more_questions_follow() {
+    let dir = fresh_dir("form-completed");
+    ok(rig(&dir, &["init"]));
+    ok(rig(
+        &dir,
+        &["form", "new", "f", "--context", "C.", "--author", "agent"],
+    ));
+    let form = dir.join(".project/forms/f.md");
+    assert!(
+        fs::read_to_string(&form)
+            .unwrap()
+            .contains("\ncompleted: no\n")
+    );
+    ok(rig(
+        &dir,
+        &["form", "add", "f", "Q", "a", "b", "--recommended", "A"],
+    ));
+    let text = fs::read_to_string(&form).unwrap();
+    fs::write(&form, text.replacen("- [ ] **A.**", "- [x] **A.**", 1)).unwrap();
+
+    // All answered, but the agent has not said it is done asking.
+    let list = ok(rig(&dir, &["form", "list"]));
+    assert!(
+        list.contains("f  answered, more questions coming"),
+        "{list}"
+    );
+    let set = ok(rig(&dir, &["form", "set", "f", "--completed", "yes"]));
+    assert!(set.contains("Set completed: yes"), "{set}");
+    assert!(ok(rig(&dir, &["form", "list"])).contains("f  answered, complete"));
+    ok(rig(&dir, &["form", "set", "f", "--completed", "no"]));
+    assert!(ok(rig(&dir, &["form", "list"])).contains("more questions coming"));
+
+    // Only yes or no.
+    assert_eq!(
+        rig(&dir, &["form", "set", "f", "--completed", "maybe"])
+            .status
+            .code(),
+        Some(2)
+    );
+    let text = fs::read_to_string(&form).unwrap();
+    fs::write(&form, text.replace("completed: no", "completed: done")).unwrap();
+    let list = ok(rig(&dir, &["form", "list"]));
+    assert!(list.contains("completed must be yes or no"), "{list}");
+}
+
+#[test]
+fn docs_prints_pages_anywhere() {
+    // No workspace: an agent can read the docs before `rig init`.
+    let dir = fresh_dir("docs");
+    let list = ok(rig(&dir, &["docs"]));
+    assert!(
+        list.contains("cli/form") && list.contains("The form command"),
+        "{list}"
+    );
+    let page = ok(rig(&dir, &["docs", "cli/form"]));
+    assert!(
+        page.starts_with("# The form command\n") && !page.contains('\r'),
+        "{page}"
+    );
+    let stderr = failed(rig(&dir, &["docs", "nope"]));
+    assert!(stderr.contains("run `rig docs` to list them"), "{stderr}");
+    assert_eq!(
+        rig(&dir, &["docs", "cli/form", "--book"]).status.code(),
+        Some(2)
+    );
+}
+
+#[test]
+fn project_status_tracks_project_md_until_synced() {
+    let dir = fresh_dir("project");
+    ok(rig(&dir, &["init"]));
+    let status = |dir: &Path| ok(rig(dir, &["project", "status"]));
+    assert_eq!(status(&dir), "PROJECT.md: never synced\n");
+
+    assert_eq!(ok(rig(&dir, &["project", "sync"])), "Synced PROJECT.md\n");
+    assert_eq!(status(&dir), "PROJECT.md: in sync\n");
+    let config = fs::read_to_string(dir.join(".project/config.yaml")).unwrap();
+    assert!(
+        config.contains("version: 0.0.1"),
+        "the rest stays: {config}"
+    );
+
+    let path = dir.join(".project/PROJECT.md");
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text.replace('\n', "\r\n")).unwrap();
+    assert_eq!(
+        status(&dir),
+        "PROJECT.md: in sync\n",
+        "line endings are not a change"
+    );
+
+    fs::write(&path, "# App\n\nA new goal.\n").unwrap();
+    assert_eq!(status(&dir), "PROJECT.md: changed since the last sync\n");
+    ok(rig(&dir, &["project", "sync"]));
+    assert_eq!(status(&dir), "PROJECT.md: in sync\n");
+    let config = fs::read_to_string(dir.join(".project/config.yaml")).unwrap();
+    assert_eq!(config.matches("project_synced:").count(), 1, "{config}");
 }

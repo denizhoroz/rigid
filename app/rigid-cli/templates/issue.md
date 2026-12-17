@@ -1,23 +1,22 @@
 ---
 id: {{ id }}
 title: {{ title|yaml }}
-type: {{ kind }}  # task | bug | feature
+type: {{ kind }}
 labels: []
-priority: {{ priority }}  # high | medium | low
-area: null               # optional
-feature: null            # roadmap feature, optional
-parent: null             # parent issue ID
-blocked_by: []           # issue IDs and open forms
-author: {{ author|yaml }}  # GitHub username, or agent
+priority: {{ priority }}
+area: null
+feature: null
+parent: null
+blocked_by: []
+author: {{ author|yaml }}
 created_at: {{ created_at }}
-duplicate_of: null       # only in archived/
+duplicate_of: null
 {%- if github %}
-# GitHub only, set by rig pull; left out for local issues
-milestone: null          # GitHub milestone
-assignees: []            # GitHub usernames
-updated_at: null         # GitHub's last change, used for sync
-closed_at: null          # GitHub's close time
-github: null             # GitHub issue number
+milestone: null
+assignees: []
+updated_at: null
+closed_at: null
+github: null
 {%- endif %}
 ---
 {%- if kind == "bug" %}
@@ -43,7 +42,7 @@ github: null             # GitHub issue number
 
 ## Acceptance criteria
 
-- [ ]  #1 
+<!-- One `- [ ]` line per condition that must hold when this is done. -->
 {%- else %}
 ## Description
 
@@ -51,7 +50,7 @@ github: null             # GitHub issue number
 
 ## Done when
 
-- [ ]  #1 
+<!-- One `- [ ]` line per condition that must hold when this is done. -->
 {%- endif %}
 
 ## Out of scope
@@ -62,14 +61,14 @@ github: null             # GitHub issue number
 
 ## Review
 
-<!-- Filled by the agent when the issue moves to in-review/. -->
+<!-- Filled by the agent when the issue moves to in-review/: the files changed and how, the steps or commands to verify it, anything that differs from the plan, and the `spec/` files changed and why.{% if kind == "bug" %} Symptom / cause / fix lets the bug be found by search later.{% endif %} -->
 
-- **Changes:** files and what changed
-- **How to verify:** steps or commands
-- **Decisions / deviations:** anything that differs from the plan
-- **Spec changes:** `spec/` files changed and why
+- **Changes:**
+- **How to verify:**
+- **Decisions / deviations:**
+- **Spec changes:**
 {%- if kind == "bug" %}
-- **Symptom / cause / fix:** so the issue can be found by search later
+- **Symptom / cause / fix:**
 {%- endif %}
 
 ## Comments

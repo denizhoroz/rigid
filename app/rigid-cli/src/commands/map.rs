@@ -4,6 +4,7 @@
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::ops::Range;
+use std::path::Path;
 
 use crate::cli::{FeatureCommand, MapCommand, MilestoneCommand, PhaseCommand};
 use crate::templater::{self, Feature, Phase};
@@ -12,12 +13,7 @@ use crate::workspace;
 /// Runs `rig map`: prints the overview, or applies one change and saves the file.
 pub fn run(command: Option<MapCommand>) -> io::Result<()> {
     let path = workspace::find()?.join("ROADMAP.md");
-    let mut map = Map {
-        lines: fs::read_to_string(&path)?
-            .lines()
-            .map(String::from)
-            .collect(),
-    };
+    let mut map = Map::read(&path)?;
     let Some(command) = command else {
         print!("{}", map.overview());
         return Ok(());
@@ -46,13 +42,33 @@ struct Heading {
     name: String,
 }
 
+/// Fails unless `ROADMAP.md` in `project` has Feature `number`.
+pub fn check_feature(project: &Path, number: (usize, usize)) -> io::Result<()> {
+    Map::read(&project.join("ROADMAP.md"))?
+        .feature(number)
+        .map(|_| ())
+}
+
 impl Map {
+    fn read(path: &Path) -> io::Result<Map> {
+        Ok(Map {
+            lines: lines_of(&fs::read_to_string(path)?),
+        })
+    }
+
     fn apply(&mut self, command: MapCommand) -> io::Result<String> {
         match command {
             MapCommand::Current { phase } => {
                 self.phase(phase)?;
-                let line = self.find_line(0..self.lines.len(), "**Current Phase:**")?;
-                self.lines[line] = format!("**Current Phase:** Phase {phase}");
+                let text = format!("**Current Phase:** Phase {phase}");
+                match self.find_line(0..self.lines.len(), "**Current Phase:**") {
+                    Ok(line) => self.lines[line] = text,
+                    // A new roadmap has none yet: it goes at the end of `# Status`.
+                    Err(_) => {
+                        let status = self.find_line(0..self.lines.len(), "# Status")?;
+                        self.insert_block(self.next_heading(status, 1), &text);
+                    }
+                }
                 Ok(format!("Current Phase: Phase {phase}"))
             }
             MapCommand::Milestone {
@@ -60,18 +76,22 @@ impl Map {
             } => {
                 // Trimmed, as names are when read back, so " MVP" cannot duplicate "MVP".
                 let name = one_line(&name, "milestone name")?;
-                if self.milestones()?.iter().any(|(_, _, m)| m == name) {
+                let milestones = self.milestones();
+                if milestones.iter().any(|(_, _, m)| m == name) {
                     return Err(invalid(format!("milestone {name:?} already exists")));
                 }
-                let at = match self.milestones()?.last() {
-                    Some(&(line, _, _)) => line + 1,
-                    None => self.milestones_heading()? + 1,
-                };
-                let mut new = lines_of(&templater::milestone(name)?);
-                if at == self.milestones_heading()? + 1 {
+                let item = templater::milestone(name)?;
+                if let Some(&(line, _, _)) = milestones.last() {
+                    self.lines.splice(line + 1..line + 1, lines_of(&item));
+                } else if let Ok(heading) = self.milestones_heading() {
+                    let mut new = lines_of(&item);
                     new.insert(0, String::new());
+                    self.lines.splice(heading + 1..heading + 1, new);
+                } else {
+                    // A new roadmap has no `## Milestones` yet: it goes first under `# Phases`.
+                    let end = self.next_heading(self.phases_heading()?, 6);
+                    self.insert_block(end, &format!("## Milestones\n\n{item}"));
                 }
-                self.lines.splice(at..at, new);
                 Ok(format!("Added milestone {name}"))
             }
             MapCommand::Phase {
@@ -254,7 +274,7 @@ impl Map {
             out += &format!("{}\n", self.lines[line].replace("**", ""));
         }
         out += "Milestones:\n";
-        for (_, ticked, name) in self.milestones().unwrap_or_default() {
+        for (_, ticked, name) in self.milestones() {
             out += &format!("  [{}] {name}\n", if ticked { "x" } else { " " });
         }
         let features = self.features();
@@ -293,7 +313,7 @@ impl Map {
             })
             .collect();
         let mut reached = Vec::new();
-        for (line, ticked, name) in self.milestones().unwrap_or_default() {
+        for (line, ticked, name) in self.milestones() {
             let done: Vec<bool> = features
                 .iter()
                 .filter(|(m, _)| *m == name)
@@ -377,7 +397,7 @@ impl Map {
     /// The names, trimmed and joined with `, `, after checking each milestone exists; empty
     /// for none.
     fn milestone_list(&self, names: &[String]) -> io::Result<String> {
-        let known = self.milestones()?;
+        let known = self.milestones();
         let mut list = Vec::new();
         for name in names {
             let name = name.trim();
@@ -415,11 +435,14 @@ impl Map {
         self.find_line(0..self.lines.len(), "## Milestones")
     }
 
-    /// (line, ticked, name) of each `- [ ] name` item under `## Milestones`.
-    fn milestones(&self) -> io::Result<Vec<(usize, bool, String)>> {
-        let start = self.milestones_heading()?;
+    /// (line, ticked, name) of each `- [ ] name` item under `## Milestones`; none if the
+    /// heading is not there yet.
+    fn milestones(&self) -> Vec<(usize, bool, String)> {
+        let Ok(start) = self.milestones_heading() else {
+            return Vec::new();
+        };
         let end = self.next_heading(start, 6);
-        Ok((start + 1..end)
+        (start + 1..end)
             .filter_map(|line| {
                 let text = &self.lines[line];
                 let (ticked, name) = if let Some(name) = text.strip_prefix("- [ ]") {
@@ -432,7 +455,7 @@ impl Map {
                 };
                 Some((line, ticked, name.trim().to_string()))
             })
-            .collect())
+            .collect()
     }
 
     /// The line after `from` that starts a heading of level `max_level` or higher (fewer `#`),

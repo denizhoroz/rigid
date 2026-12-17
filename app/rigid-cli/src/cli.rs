@@ -46,12 +46,33 @@ pub enum Command {
         #[arg(long, conflicts_with = "topic")]
         list: bool,
     },
+    /// Print a page of the rig documentation. With no page, lists the pages.
+    Docs {
+        /// Page to print, like `cli/form` or `format/issue`.
+        page: Option<String>,
+        /// Open the documentation as a book in the browser.
+        #[arg(long, conflicts_with = "page")]
+        book: bool,
+    },
     /// Read or change ROADMAP.md. With no subcommand, prints an overview.
     #[command(visible_alias = "roadmap")]
     Map {
         #[command(subcommand)]
         command: Option<MapCommand>,
     },
+    /// Track whether PROJECT.md changed since its last sync.
+    Project {
+        #[command(subcommand)]
+        command: ProjectCommand,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum ProjectCommand {
+    /// Say whether PROJECT.md is in sync, changed, or never synced.
+    Status,
+    /// Mark the current PROJECT.md as applied to the roadmap, issues and spec.
+    Sync,
 }
 
 #[derive(Subcommand)]
@@ -236,11 +257,29 @@ pub enum IssueCommand {
     },
     /// Move an issue one step: backlog, todo, in-progress, in-review, completed.
     /// A failed review goes from in-review back to in-progress.
+    #[command(allow_missing_positional = true)]
+    #[command(group(clap::ArgGroup::new("which").required(true).args(["id", "feature"])))]
     Move {
         /// Issue ID, like i-g3js.
-        id: String,
+        id: Option<String>,
         #[arg(value_enum)]
         status: IssueStatus,
+        /// Move every issue of this roadmap feature, like 1.2, that can make the step.
+        #[arg(long, value_parser = feature_number)]
+        feature: Option<(usize, usize)>,
+    },
+    /// Approve a reviewed issue: in-review → completed.
+    Approve {
+        /// Issue ID, like i-g3js.
+        id: String,
+    },
+    /// Send a reviewed issue back to be fixed: in-review → in-progress.
+    Reject {
+        /// Issue ID, like i-g3js.
+        id: String,
+        /// What is wrong; added to the issue as a comment.
+        #[arg(long)]
+        reason: String,
     },
     /// Move an issue to archived/ and record why.
     Archive {
@@ -274,6 +313,9 @@ pub struct IssueFields {
     /// Parent issue ID. An empty value clears it.
     #[arg(long)]
     pub parent: Option<String>,
+    /// Roadmap feature number, like 1.2. An empty value clears it.
+    #[arg(long)]
+    pub feature: Option<String>,
     /// Issue IDs and form names that block it. No values clears the list.
     #[arg(long, num_args = 0..)]
     pub blocked_by: Option<Vec<String>>,
@@ -294,6 +336,13 @@ pub enum Priority {
     High,
     Medium,
     Low,
+}
+
+/// A yes or no value, written as `yes` or `no`.
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum YesNo {
+    Yes,
+    No,
 }
 
 /// An issue's status: the name of the folder it is in.
@@ -364,6 +413,14 @@ pub enum FormCommand {
     },
     /// List forms with their status: waiting, answered or empty.
     List,
+    /// Mark whether the agent will add more questions after the ones in the form.
+    Set {
+        /// Form name: the file name, with or without .md.
+        name: String,
+        /// yes: no more questions will be added. no: another round may follow.
+        #[arg(long, value_enum)]
+        completed: YesNo,
+    },
     /// Delete an applied form and remove it from blocked_by in issues.
     Delete {
         /// Form name: the file name, with or without .md.

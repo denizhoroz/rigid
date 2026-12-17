@@ -112,29 +112,10 @@ pub fn config(name: &str) -> io::Result<String> {
     render(&Config { name })
 }
 
-/// A new `ROADMAP.md`: the roadmap part, then an example milestone, phase and feature.
+/// A new `ROADMAP.md`: only the legend and the `# Status` and `# Phases` headings. `rig map`
+/// adds the current phase, milestones, phases and features.
 pub fn roadmap() -> io::Result<String> {
-    let parts = [
-        render(&Roadmap)?,
-        milestone("Milestone name")?,
-        phase(Phase {
-            number: 1,
-            name: "Phase name",
-            description: "",
-            goal: "",
-            depends: "",
-            end_milestones: "Milestone name",
-        })?,
-        feature(Feature {
-            phase: 1,
-            number: 1,
-            name: "Feature name",
-            description: "",
-            depends: "",
-            milestone: "Milestone name",
-        })?,
-    ];
-    Ok(parts.join("\n"))
+    render(&Roadmap)
 }
 
 /// One `- [ ] <name>` milestone line.
@@ -359,12 +340,12 @@ mod tests {
     }
 
     #[test]
-    fn roadmap_merges_its_parts_in_order() {
+    fn new_roadmap_has_no_examples() {
         let text = roadmap().unwrap();
-        let at = |heading: &str| text.find(heading).expect(heading);
-        assert!(at("## Milestones") < at("## Phase 1: Phase name"));
-        assert!(at("## Phase 1: Phase name") < at("#### Feature 1.1: Feature name"));
-        assert!(text.ends_with("**Issues:** None\n") && !text.contains("\n\n\n"));
+        assert!(text.find("# Status").unwrap() < text.find("# Phases").unwrap());
+        for example in ["## ", "**Current Phase:**", "Phase name"] {
+            assert!(!text.contains(example), "{example:?} in:\n{text}");
+        }
     }
 
     #[test]

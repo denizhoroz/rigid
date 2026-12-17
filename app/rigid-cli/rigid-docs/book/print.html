@@ -1,0 +1,1158 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Rigid Documentation</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Create and manage a .project/ workspace shared by a user and an AI agent">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-c64e7bb5.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-ea2eccf7.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Rigid Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
+<style>
+    .rig-version {
+        position: absolute;
+        right: 20px;
+        top: 60px;
+        background-color: var(--theme-popup-bg);
+        border-radius: 8px;
+        padding: 2px 5px 2px 5px;
+        border: 1px solid var(--theme-popup-border);
+        font-size: 0.9em;
+    }
+</style>
+<div class="rig-version">
+Version: 0.1.0
+</div>
+
+<p><strong>rigid</strong> is a command line tool that creates and manages a <code>.project/</code> folder: one place in a repository where a user and an AI agent keep the project’s spec, roadmap, issues, notes and open decisions as plain Markdown files.</p>
+<p>The <code>rig</code> CLI writes the structured parts (IDs, numbers, statuses, file moves), so files stay in a format that both people and agents can rely on. Free text such as descriptions, plans and comments stays editable by hand.</p>
+<ul>
+<li>One <a href="#the-workspace">workspace</a> that holds the spec, roadmap, issues, notes and forms</li>
+<li>A <a href="#the-map-command">roadmap</a> of milestones, phases and features in <code>ROADMAP.md</code></li>
+<li><a href="#the-issue-command">Issues</a> that move through a fixed workflow, one file each</li>
+<li><a href="#the-form-command">Forms</a> that turn open decisions into multiple-choice questions for the user</li>
+<li><a href="#the-note-command">Notes</a> for research and reference material</li>
+<li><a href="#the-skill-command">Skills</a> compiled into the binary that teach an agent how to use <code>rig</code></li>
+</ul>
+<p>This guide documents <code>rig</code> 0.1.0. Every new command, flag or file format is added here.</p>
+<h2 id="contributing"><a class="header" href="#contributing">Contributing</a></h2>
+<p>If you’d like to work on <code>rig</code> itself, read <a href="#for-developers">For developers</a>: it covers how the crate is laid out, how to build and test it, and the rules the code keeps.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="installation"><a class="header" href="#installation">Installation</a></h1>
+<p>There is currently one way to install the <code>rig</code> CLI: build it from source with Rust.</p>
+<h2 id="build-from-source-using-rust"><a class="header" href="#build-from-source-using-rust">Build from source using Rust</a></h2>
+<p>To build the <code>rig</code> executable from source, you will first need to install Rust and Cargo. Follow the instructions on the <a href="https://www.rust-lang.org/tools/install">Rust installation page</a>. <code>rig</code> currently requires at least Rust version 1.88 (required by <code>askama</code>).</p>
+<p>Once you have installed Rust, run the following from the repository root to build and install <code>rig</code>:</p>
+<pre><code class="language-bash">cd app/rigid-cli
+cargo install --path .
+</code></pre>
+<p>This will put the <code>rig</code> binary in Cargo’s bin directory, <code>~/.cargo/bin</code>.</p>
+<h3 id="building-without-installing"><a class="header" href="#building-without-installing">Building without installing</a></h3>
+<p>To build the binary without installing it, run this inside <code>app/rigid-cli</code>:</p>
+<pre><code class="language-bash">cargo build --release
+</code></pre>
+<p>The binary is written to <code>target/release/rig</code>.</p>
+<h2 id="checking-the-installation"><a class="header" href="#checking-the-installation">Checking the installation</a></h2>
+<p>Check that it works:</p>
+<pre><code class="language-bash">rig --version
+rig --help
+</code></pre>
+<h2 id="modifying-and-contributing"><a class="header" href="#modifying-and-contributing">Modifying and contributing</a></h2>
+<p>If you are interested in making modifications to <code>rig</code> itself, read <a href="#for-developers">For developers</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h1>
+<p>This chapter walks you through a new project: creating a workspace, planning the roadmap, and filing your first issue.</p>
+<h2 id="creating-a-workspace"><a class="header" href="#creating-a-workspace">Creating a workspace</a></h2>
+<p>The <a href="#the-new-command"><code>new</code></a> command creates a folder with a workspace inside:</p>
+<pre><code class="language-bash">rig new my-app
+cd my-app
+</code></pre>
+<p>If you already have a folder, run <a href="#the-init-command"><code>rig init</code></a> inside it instead.</p>
+<h2 id="planning-the-roadmap"><a class="header" href="#planning-the-roadmap">Planning the roadmap</a></h2>
+<p>Add a milestone, a phase that reaches it, and a feature in that phase:</p>
+<pre><code class="language-bash">rig map milestone add "MVP"
+rig map phase add "Core" --goal "Usable CLI" --end-milestones MVP
+rig map feature add 1 "Login" --milestone MVP
+rig map current 1
+</code></pre>
+<p>A new <code>ROADMAP.md</code> is empty, so <code>Core</code> becomes phase 1. To see the overview, run <a href="#the-map-command"><code>rig map</code></a> with no subcommand:</p>
+<pre><code class="language-bash">rig map
+</code></pre>
+<h2 id="tracking-work"><a class="header" href="#tracking-work">Tracking work</a></h2>
+<p>Create an issue for the feature:</p>
+<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --label auth
+</code></pre>
+<p>The CLI prints the new issue’s ID. The ID is random, so yours will be different:</p>
+<pre><code class="language-text">Created i-0gh6 in issues/backlog/
+</code></pre>
+<p>List the open issues, then move the new one to <code>todo</code> using the ID it printed:</p>
+<pre><code class="language-bash">rig issue list
+rig issue move i-0gh6 todo
+</code></pre>
+<p>See <a href="#the-issue-command">the issue command</a> for the full workflow.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-workspace"><a class="header" href="#the-workspace">The workspace</a></h1>
+<p>A workspace is the <code>.project/</code> folder that <a href="#the-init-command"><code>rig init</code></a> creates, plus an <code>AGENTS.md</code> file next to it. Every file and folder is always created, even when empty:</p>
+<pre><code class="language-text">&lt;project&gt;/
+|- AGENTS.md                      # tells agents to run `rig skill` at the start of every session
+|- .project/
+|-- config.yaml                   # workspace settings
+|-- README.md                     # index of .project/: what each file is for, when to read it
+|-- PROJECT.md                    # general overview, written by the user
+|-- ROADMAP.md                    # status, milestones, phases and features
+|-- spec/                         # source of truth: wins over notes, forms and issues
+|--- design/        DESIGN.md, MODEL.md, areas/
+|--- architecture/  ARCHITECTURE.md, CONVENTIONS.md, MODEL.md, areas/
+|--- behavior/      BEHAVIOR.md, MODEL.md, areas/
+|-- issues/
+|--- backlog/ todo/ in-progress/ in-review/ completed/ archived/
+|-- notes/
+|--- resources/ drafts/ permanent/ assets/
+|-- forms/                        # decisions waiting for the user
+</code></pre>
+<p><code>.project/README.md</code> inside each workspace explains every file in detail: who maintains it, when to read it and when to change it.</p>
+<p>The formats of <code>config.yaml</code>, issues, notes, forms and <code>ROADMAP.md</code> are described in the <a href="#format">Format</a> chapter.</p>
+<h2 id="how-commands-find-the-workspace"><a class="header" href="#how-commands-find-the-workspace">How commands find the workspace</a></h2>
+<p>Every command except <code>init</code> and <code>new</code> looks for <code>.project/</code> in the current folder, then in each parent folder, the way git finds <code>.git/</code>. So you can run <code>rig</code> from any subfolder of the project.</p>
+<ul>
+<li>If no <code>.project/</code> is found, the command fails with <code>no .project/ found here or in any parent folder; run `rig init` first</code>.</li>
+<li>If <code>.project/</code> has no <code>config.yaml</code>, it fails with <code>&lt;path&gt; is broken: no config.yaml found</code>.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="command-line-tool"><a class="header" href="#command-line-tool">Command-line tool</a></h1>
+<p>The <code>rig</code> command-line tool is used to create a workspace and to read and change the files in it. After you have <a href="#installation">installed</a> <code>rig</code>, you can run the <code>rig --help</code> command in your terminal to view the available commands.</p>
+<p>The following sections provide in-depth information on the different commands available.</p>
+<ul>
+<li><a href="#the-init-command"><code>rig init</code></a> — Creates a workspace in the current folder.</li>
+<li><a href="#the-new-command"><code>rig new</code></a> — Creates a new folder with a workspace inside.</li>
+<li><a href="#the-skill-command"><code>rig skill</code></a> — Prints the skills that teach an agent how to work with <code>rig</code>.</li>
+<li><a href="#the-docs-command"><code>rig docs</code></a> — Prints this documentation in the terminal.</li>
+<li><a href="#the-map-command"><code>rig map</code></a> — Reads and changes the roadmap.</li>
+<li><a href="#the-issue-command"><code>rig issue</code></a> — Creates, lists, moves and changes issues.</li>
+<li><a href="#the-form-command"><code>rig form</code></a> — Asks the user for decisions with multiple-choice forms.</li>
+<li><a href="#the-note-command"><code>rig note</code></a> — Creates, lists, promotes and deletes notes.</li>
+</ul>
+<p>Every command and subcommand has <code>--help</code>:</p>
+<pre><code class="language-bash">rig issue new --help
+</code></pre>
+<p>Every command except <code>init</code>, <code>new</code>, <code>skill</code> and <code>docs</code> must be run inside a workspace; see <a href="#how-commands-find-the-workspace">how commands find the workspace</a>. What commands print and how they exit is described in <a href="#output-and-exit-codes">Output and exit codes</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-init-command"><a class="header" href="#the-init-command">The init command</a></h1>
+<p>The <code>init</code> command creates the <a href="#the-workspace">workspace</a> in the current folder:</p>
+<pre><code class="language-bash">rig init
+</code></pre>
+<p><code>rig here</code> is the same command.</p>
+<p>The project name in <code>config.yaml</code> is the folder’s name. When it is done, <code>init</code> prints what it created:</p>
+<pre><code class="language-text">Created .project/ (12 files, 0 skipped)
+</code></pre>
+<h4 id="existing-workspaces"><a class="header" href="#existing-workspaces">Existing workspaces</a></h4>
+<p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed.</p>
+<h4 id="existing-files"><a class="header" href="#existing-files">Existing files</a></h4>
+<p><code>init</code> never overwrites a file. The one exception is the rigid block in <code>AGENTS.md</code>: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th><code>AGENTS.md</code> before</th><th>What <code>rig init</code> does</th><th>Prints</th></tr>
+</thead>
+<tbody>
+<tr><td>Missing</td><td>Creates it with the block</td><td>counted in <code>files</code></td></tr>
+<tr><td>Without the block</td><td>Adds the block at the end</td><td><code>Added the rigid block to AGENTS.md</code></td></tr>
+<tr><td>With an old block</td><td>Replaces the text between the markers</td><td><code>Updated the rigid block in AGENTS.md</code></td></tr>
+<tr><td>With the same block</td><td>Nothing</td><td>counted in <code>skipped</code></td></tr>
+<tr><td>With only one marker</td><td>Nothing: it does not guess where the block ends</td><td>a warning on stderr, counted in <code>skipped</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The file’s line endings (<code>\n</code> or <code>\r\n</code>) are kept.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-new-command"><a class="header" href="#the-new-command">The new command</a></h1>
+<p>The <code>new</code> command creates a folder and a workspace inside it:</p>
+<pre><code class="language-bash">rig new &lt;name&gt; [path]
+</code></pre>
+<p>It creates the folder <code>&lt;name&gt;</code> inside <code>[path]</code>, then the workspace inside it, the same way <a href="#the-init-command"><code>rig init</code></a> does.</p>
+<p><code>&lt;name&gt;</code> is one folder name. <code>a/b</code>, <code>.</code> and <code>..</code> are refused; pass the parent as <code>[path]</code> instead.</p>
+<h4 id="specify-a-directory"><a class="header" href="#specify-a-directory">Specify a directory</a></h4>
+<p>By default the folder is created in the current folder. Pass a path as the second argument to create it somewhere else. Missing parent folders in the path are created.</p>
+<pre><code class="language-bash">rig new my-app                # ./my-app
+rig new my-app ~/code         # ~/code/my-app
+</code></pre>
+<h4 id="existing-folders"><a class="header" href="#existing-folders">Existing folders</a></h4>
+<p>If <code>&lt;path&gt;/&lt;name&gt;</code> already exists, <code>new</code> stops:</p>
+<ul>
+<li>For a folder without a workspace, it prints <code>&lt;path&gt; already exists; run `rig init` inside it instead</code>.</li>
+<li>For a folder that already has one, it prints <code>&lt;path&gt; already exists and has a .project/</code>.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-skill-command"><a class="header" href="#the-skill-command">The skill command</a></h1>
+<p>The <code>skill</code> command prints the skills that teach an agent how to work with <code>rig</code>:</p>
+<pre><code class="language-bash">rig skill
+</code></pre>
+<p>With no topic, it prints the entry skill, <code>rigid</code>: how to work in a rigid workspace.</p>
+<p>Skills are compiled into the binary, so they always match the installed version’s commands, and updating <code>rig</code> updates them. Nothing is written into the project. The skill’s text is printed without its frontmatter.</p>
+<p>Skills point agents to <a href="#the-docs-command"><code>rig docs</code></a> for the full rules of each command.</p>
+<p><code>skill</code> works in any folder, even before <code>rig init</code>. The rigid block that <a href="#the-init-command"><code>rig init</code></a> writes into <code>AGENTS.md</code> points agents to it: “Run <code>rig skill</code> at the start of every session and follow it.”</p>
+<h4 id="specify-a-topic"><a class="header" href="#specify-a-topic">Specify a topic</a></h4>
+<p>Pass a topic to print one skill. The <code>rigid-</code> prefix is optional:</p>
+<pre><code class="language-bash">rig skill rigid-issues
+rig skill issues
+</code></pre>
+<p>An unknown topic fails with a hint to run <code>rig skill --list</code>.</p>
+<h4 id="--list"><a class="header" href="#--list"><code>--list</code></a></h4>
+<p>When you use the <code>--list</code> flag, <code>rig</code> prints every skill with what it is for:</p>
+<pre><code class="language-text">$ rig skill --list
+rigid  Work in a project that has a .project/ workspace managed by the rig CLI. Use at the start of every session…
+</code></pre>
+<p>Giving a topic together with <code>--list</code> is a usage error.</p>
+<h4 id="available-skills"><a class="header" href="#available-skills">Available skills</a></h4>
+<p>The current skill is <code>rigid</code> (the entry skill). <code>rigid-notes</code>, <code>rigid-forms</code>, <code>rigid-issues</code> and <code>rigid-spec</code> are planned.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-docs-command"><a class="header" href="#the-docs-command">The docs command</a></h1>
+<p>The <code>docs</code> command prints this documentation in the terminal:</p>
+<pre><code class="language-bash">rig docs
+</code></pre>
+<p>With no page, it lists every page with its title:</p>
+<pre><code class="language-text">$ rig docs
+introduction        Introduction
+guide/installation  Installation
+...
+cli/form            The form command
+format/issue        Issue
+</code></pre>
+<p>The pages are compiled into the binary, so they always match the installed version, and they work offline. Agents read them when a command fails or a rule is unclear. <code>docs</code> works in any folder, even before <code>rig init</code>.</p>
+<h4 id="specify-a-page"><a class="header" href="#specify-a-page">Specify a page</a></h4>
+<p>Pass a page name to print that page as Markdown:</p>
+<pre><code class="language-bash">rig docs cli/form
+rig docs workspace
+</code></pre>
+<ul>
+<li>A page’s name is its path in the documentation without <code>.md</code>. A folder’s first page is named after the folder (<code>cli</code>, <code>format</code>); the first page of all is <code>introduction</code>.</li>
+<li>The last part of a name is enough when only one page has it: <code>workspace</code> prints <code>guide/workspace</code>. <code>form</code> matches both <code>cli/form</code> and <code>format/form</code>, so it fails and names both.</li>
+<li>An unknown page fails with a hint to run <code>rig docs</code>.</li>
+</ul>
+<p>Links inside a page point to other pages by file path, like <code>../format/form.md</code>: read them with <code>rig docs format/form</code>.</p>
+<h4 id="--book"><a class="header" href="#--book"><code>--book</code></a></h4>
+<p>Opens this documentation as a book in your browser:</p>
+<pre><code class="language-bash">rig docs --book
+# Opened &lt;temp folder&gt;/rigid-docs-0.1.0/index.html
+</code></pre>
+<p>The HTML book is compiled into the binary too. <code>rig</code> writes it into a folder named after its version in your system’s temporary folder, then opens <code>index.html</code>. If no browser can be opened, it prints the path to open yourself. Giving a page together with <code>--book</code> is a usage error.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-map-command"><a class="header" href="#the-map-command">The map command</a></h1>
+<p>The <code>map</code> command reads and changes <code>.project/ROADMAP.md</code>:</p>
+<pre><code class="language-bash">rig map
+</code></pre>
+<p><code>rig roadmap</code> is the same command. Each change rewrites only the lines it touches, so text written by hand stays.</p>
+<ul>
+<li><a href="#rig-map"><code>rig map</code></a> — Prints the overview.</li>
+<li><a href="#rig-map-current"><code>rig map current &lt;phase&gt;</code></a> — Sets <code>**Current Phase:**</code>.</li>
+<li><a href="#rig-map-milestone-add"><code>rig map milestone add &lt;name&gt;</code></a> — Adds a milestone.</li>
+<li><a href="#rig-map-phase-add--set"><code>rig map phase add &lt;name&gt;</code></a> — Adds a phase.</li>
+<li><a href="#rig-map-phase-add--set"><code>rig map phase set &lt;number&gt;</code></a> — Changes a phase.</li>
+<li><a href="#rig-map-feature-add--set"><code>rig map feature add &lt;phase&gt; &lt;name&gt;</code></a> — Adds a feature to a phase.</li>
+<li><a href="#rig-map-feature-add--set"><code>rig map feature set &lt;number&gt;</code></a> — Changes a feature.</li>
+</ul>
+<h2 id="concepts"><a class="header" href="#concepts">Concepts</a></h2>
+<ul>
+<li><strong>Phase:</strong> a stage of work, done in order. Numbered <code>1</code>, <code>2</code>, <code>3</code>…</li>
+<li><strong>Feature:</strong> a piece of work inside a phase, later split into issues. Numbered <code>&lt;phase&gt;.&lt;n&gt;</code>, like <code>2.1</code>.</li>
+<li><strong>Milestone:</strong> a result the user can check. Reached when all its features are <code>Completed</code>.</li>
+<li><strong>Status:</strong> <code>Planned</code>, <code>In Progress</code> or <code>Completed</code>. On the command line: <code>planned</code>, <code>in-progress</code>, <code>completed</code>.</li>
+</ul>
+<p>The CLI gives the numbers: one more than the highest number in use. Numbers never change, so <code>Depends on</code> references stay valid.</p>
+<h2 id="rig-map"><a class="header" href="#rig-map">rig map</a></h2>
+<p>With no subcommand, <code>map</code> prints an overview of the roadmap:</p>
+<pre><code class="language-text">$ rig map
+Current Phase: Phase 1
+Milestones:
+  [ ] MVP
+Phase 1: Core (Planned)
+  1.1 Login (Planned)
+  1.2 Signup (Planned)
+</code></pre>
+<p>A new <code>ROADMAP.md</code> has only the <code># Status</code> and <code># Phases</code> headings. The first <code>rig map current</code> adds the <code>**Current Phase:**</code> line under <code># Status</code>, and the first <code>rig map milestone add</code> adds <code>## Milestones</code> at the top of <code># Phases</code>.</p>
+<h2 id="rig-map-current"><a class="header" href="#rig-map-current">rig map current</a></h2>
+<p>The <code>current</code> subcommand sets the current phase:</p>
+<pre><code class="language-bash">rig map current 2
+</code></pre>
+<p>The phase must exist.</p>
+<h2 id="rig-map-milestone-add"><a class="header" href="#rig-map-milestone-add">rig map milestone add</a></h2>
+<p>The <code>milestone add</code> subcommand adds a milestone:</p>
+<pre><code class="language-bash">rig map milestone add "MVP"
+</code></pre>
+<p>Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so <code>" MVP"</code> is the same milestone as <code>"MVP"</code>.</p>
+<h2 id="rig-map-phase-add--set"><a class="header" href="#rig-map-phase-add--set">rig map phase add / set</a></h2>
+<p>The <code>phase add</code> subcommand adds a phase, and <code>phase set</code> changes one:</p>
+<pre><code class="language-bash">rig map phase add &lt;name&gt; [--description &lt;text&gt;] [--goal &lt;text&gt;] [--depends &lt;phase&gt;] [--end-milestones &lt;name&gt;...]
+rig map phase set &lt;number&gt; [--name &lt;text&gt;] [--description &lt;text&gt;] [--goal &lt;text&gt;] [--status &lt;status&gt;] [--depends &lt;phase&gt;] [--end-milestones &lt;name&gt;...]
+</code></pre>
+<h4 id="--name"><a class="header" href="#--name"><code>--name</code></a></h4>
+<p>The phase name. <code>set</code> only; <code>add</code> takes the name as an argument.</p>
+<h4 id="--description"><a class="header" href="#--description"><code>--description</code></a></h4>
+<p>One line on what the phase is.</p>
+<h4 id="--goal"><a class="header" href="#--goal"><code>--goal</code></a></h4>
+<p>One line on what the phase must achieve.</p>
+<h4 id="--status"><a class="header" href="#--status"><code>--status</code></a></h4>
+<p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new phases start as <code>Planned</code>.</p>
+<h4 id="--depends"><a class="header" href="#--depends"><code>--depends</code></a></h4>
+<p>The number of the phase this one waits for.</p>
+<h4 id="--end-milestones"><a class="header" href="#--end-milestones"><code>--end-milestones</code></a></h4>
+<p>The milestones reached at the end of this phase. Takes one or more names.</p>
+<h2 id="rig-map-feature-add--set"><a class="header" href="#rig-map-feature-add--set">rig map feature add / set</a></h2>
+<p>The <code>feature add</code> subcommand adds a feature to a phase, and <code>feature set</code> changes one:</p>
+<pre><code class="language-bash">rig map feature add &lt;phase&gt; &lt;name&gt; [--description &lt;text&gt;] [--depends &lt;n.m&gt;] [--milestone &lt;name&gt;]
+rig map feature set &lt;n.m&gt; [--name &lt;text&gt;] [--description &lt;text&gt;] [--status &lt;status&gt;] [--depends &lt;n.m&gt;] [--milestone &lt;name&gt;]
+</code></pre>
+<h4 id="--name-1"><a class="header" href="#--name-1"><code>--name</code></a></h4>
+<p>The feature name. <code>set</code> only.</p>
+<h4 id="--description-1"><a class="header" href="#--description-1"><code>--description</code></a></h4>
+<p>One line on what the feature is.</p>
+<h4 id="--status-1"><a class="header" href="#--status-1"><code>--status</code></a></h4>
+<p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new features start as <code>Planned</code>.</p>
+<h4 id="--depends-1"><a class="header" href="#--depends-1"><code>--depends</code></a></h4>
+<p>The feature this one waits for, like <code>1.2</code>.</p>
+<h4 id="--milestone"><a class="header" href="#--milestone"><code>--milestone</code></a></h4>
+<p>The milestone this feature counts toward.</p>
+<h2 id="rules"><a class="header" href="#rules">Rules</a></h2>
+<ul>
+<li>
+<p><code>set</code> changes only the fields it is given, and needs at least one flag.</p>
+</li>
+<li>
+<p>Referenced phases, features and milestones must exist. Milestone names given to <code>--end-milestones</code> and <code>--milestone</code> are trimmed before they are looked up.</p>
+</li>
+<li>
+<p>Names, descriptions and goals are one line, not empty, and do not start with <code>#</code> (that would make a fake heading). Spaces around them are trimmed.</p>
+</li>
+<li>
+<p>A phase or feature cannot depend on itself, or on one that already waits for it, directly or through a chain:</p>
+<pre><code class="language-text">$ rig map phase set 1 --depends 3
+rig: Phase 1 cannot depend on Phase 3: Phase 3 already waits for Phase 1
+</code></pre>
+<p>Only <code>set</code> can make a loop; <code>add</code> creates a phase or feature that nothing waits for yet. Loops written into <code>ROADMAP.md</code> by hand are not reported, but they do not hang the check.</p>
+</li>
+<li>
+<p><code>--description</code> replaces all the text between the heading and the <code>**Status:**</code> line.</p>
+</li>
+<li>
+<p><code>--depends</code>, <code>--milestone</code> and <code>--end-milestones</code> cannot be cleared from the command line once set. Change them back to <code>None</code> in <code>ROADMAP.md</code> by hand.</p>
+</li>
+<li>
+<p>After every change, milestones are ticked or unticked: ticked when all their features are <code>Completed</code>, unticked when one is not. A milestone with no features is left as it is. A newly reached milestone is printed: <code>Milestone reached: MVP</code>. Unticking prints nothing.</p>
+</li>
+</ul>
+<p>The format of <code>ROADMAP.md</code> is described in <a href="#roadmapmd">ROADMAP.md</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-issue-command"><a class="header" href="#the-issue-command">The issue command</a></h1>
+<p>Issues are units of work, one file each: <code>.project/issues/&lt;status&gt;/&lt;id&gt;.md</code>. The folder is the status. The <code>issue</code> command is the only way issues are created, moved and changed:</p>
+<ul>
+<li><a href="#rig-issue-new"><code>rig issue new &lt;title&gt; --type &lt;type&gt; --author &lt;who&gt;</code></a> — Creates an issue in <code>backlog/</code>.</li>
+<li><a href="#rig-issue-list"><code>rig issue list</code></a> — Lists issues.</li>
+<li><a href="#rig-issue-set"><code>rig issue set &lt;id&gt;</code></a> — Changes fields.</li>
+<li><a href="#rig-issue-move"><code>rig issue move &lt;id&gt; &lt;status&gt;</code></a> — Moves an issue one step along the workflow.</li>
+<li><a href="#rig-issue-approve--reject"><code>rig issue approve &lt;id&gt;</code></a> — Approves a reviewed issue.</li>
+<li><a href="#rig-issue-approve--reject"><code>rig issue reject &lt;id&gt; --reason &lt;text&gt;</code></a> — Sends a reviewed issue back.</li>
+<li><a href="#rig-issue-archive"><code>rig issue archive &lt;id&gt; --reason &lt;text&gt;</code></a> — Drops an issue.</li>
+<li><a href="#rig-issue-comment"><code>rig issue comment &lt;id&gt; &lt;text&gt; --author &lt;who&gt;</code></a> — Adds a comment.</li>
+</ul>
+<h2 id="workflow"><a class="header" href="#workflow">Workflow</a></h2>
+<pre><code class="language-text">backlog → todo → in-progress → in-review → completed
+
+in-review → completed     (rig issue approve)
+in-review → in-progress   (review failed: rig issue reject)
+
+any open state → archived  (rig issue archive)
+</code></pre>
+<ul>
+<li><code>rig issue move</code> allows only the moves above. Other moves fail and print the allowed path.</li>
+<li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty.</li>
+<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> stays there after that issue is completed or archived; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
+<li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them.</li>
+<li>By convention issues leave <code>backlog/</code> and <code>in-review/</code> only when the user moves them or asks the agent to (see <code>.project/README.md</code>). The CLI does not check who runs it.</li>
+</ul>
+<h2 id="rig-issue-new"><a class="header" href="#rig-issue-new">rig issue new</a></h2>
+<p>The <code>new</code> subcommand creates an issue in <code>backlog/</code>. The CLI picks the ID and prints it:</p>
+<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --priority high --label auth ui
+# Created i-0gh6 in issues/backlog/
+</code></pre>
+<h4 id="--type"><a class="header" href="#--type"><code>--type</code></a></h4>
+<p>Required. <code>task</code>, <code>bug</code> or <code>feature</code>; it decides the sections of the issue (see <a href="#issue">the issue format</a>).</p>
+<h4 id="--author"><a class="header" href="#--author"><code>--author</code></a></h4>
+<p>Required. A GitHub username, or <code>agent</code>.</p>
+<h4 id="--priority"><a class="header" href="#--priority"><code>--priority</code></a></h4>
+<p><code>high</code>, <code>medium</code> or <code>low</code>. Defaults to <code>medium</code>.</p>
+<h4 id="--area"><a class="header" href="#--area"><code>--area</code></a></h4>
+<p>The product area, like <code>auth</code>. It matches the file names in <code>spec/*/areas/</code>.</p>
+<h4 id="--parent"><a class="header" href="#--parent"><code>--parent</code></a></h4>
+<p>The parent issue ID. It must exist.</p>
+<h4 id="--feature"><a class="header" href="#--feature"><code>--feature</code></a></h4>
+<p>The roadmap feature the issue belongs to, like <code>1.2</code>. It must exist in <code>ROADMAP.md</code>. <a href="#rig-issue-move"><code>rig issue move --feature</code></a> moves all its issues at once.</p>
+<h4 id="--blocked-by"><a class="header" href="#--blocked-by"><code>--blocked-by</code></a></h4>
+<p>The issue IDs and form names that block this issue. Each must exist.</p>
+<h4 id="--label"><a class="header" href="#--label"><code>--label</code></a></h4>
+<p>One or more labels.</p>
+<h2 id="rig-issue-list"><a class="header" href="#rig-issue-list">rig issue list</a></h2>
+<p>The <code>list</code> subcommand lists issues:</p>
+<pre><code class="language-text">$ rig issue list
+i-0gh6  backlog      feature  medium  Add login
+</code></pre>
+<p>The columns are ID, status, type, priority and title.</p>
+<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. A file with no frontmatter at all is listed with empty columns.</p>
+<h4 id="--status-2"><a class="header" href="#--status-2"><code>--status</code></a></h4>
+<p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
+<h4 id="--type-1"><a class="header" href="#--type-1"><code>--type</code></a></h4>
+<p>Lists only issues of this type.</p>
+<h4 id="--label-1"><a class="header" href="#--label-1"><code>--label</code></a></h4>
+<p>Lists only issues with this label. Takes one label.</p>
+<h2 id="rig-issue-set"><a class="header" href="#rig-issue-set">rig issue set</a></h2>
+<p>The <code>set</code> subcommand changes the fields of an issue:</p>
+<pre><code class="language-bash">rig issue set i-0gh6 --priority high --label auth backend
+rig issue set i-0gh6 --blocked-by login-method i-a6f3
+rig issue set i-0gh6 --label          # clears the labels
+rig issue set i-0gh6 --area ""        # clears the area
+</code></pre>
+<p>It takes <code>--title</code>, <code>--priority</code>, and the same <code>--area</code>, <code>--parent</code>, <code>--feature</code>, <code>--blocked-by</code> and <code>--label</code> flags as <a href="#rig-issue-new"><code>new</code></a>. At least one flag is needed.</p>
+<ul>
+<li>List flags (<code>--blocked-by</code>, <code>--label</code>) replace the whole list. Given with no values, they clear it.</li>
+<li><code>--area ""</code>, <code>--parent ""</code> and <code>--feature ""</code> clear the field.</li>
+<li>An issue cannot be its own parent or block itself.</li>
+<li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay.</li>
+</ul>
+<h2 id="rig-issue-move"><a class="header" href="#rig-issue-move">rig issue move</a></h2>
+<p>The <code>move</code> subcommand moves an issue one step along the <a href="#workflow">workflow</a>:</p>
+<pre><code class="language-bash">rig issue move i-0gh6 todo
+# Moved i-0gh6: backlog → todo
+</code></pre>
+<p>The statuses are <code>backlog</code>, <code>todo</code>, <code>in-progress</code>, <code>in-review</code> and <code>completed</code>. Use <a href="#rig-issue-archive"><code>rig issue archive</code></a> for <code>archived</code>.</p>
+<h4 id="--feature-1"><a class="header" href="#--feature-1"><code>--feature</code></a></h4>
+<p>Instead of an ID, moves every issue of a roadmap feature one step:</p>
+<pre><code class="language-bash">rig issue move --feature 1.2 todo
+# Moved i-0gh6: backlog → todo
+# Moved i-a6f3: backlog → todo
+</code></pre>
+<ul>
+<li>Issues already in the target status stay, and <code>completed</code> and <code>archived</code> issues are never moved.</li>
+<li>An issue that cannot make the step, such as a blocked one, is skipped with its reason: <code>Skipped &lt;id&gt;: &lt;reason&gt;</code>.</li>
+<li>It fails only when no issue moved.</li>
+</ul>
+<h2 id="rig-issue-approve--reject"><a class="header" href="#rig-issue-approve--reject">rig issue approve / reject</a></h2>
+<p>After review, <code>approve</code> moves an issue to <code>completed/</code> and <code>reject</code> sends it back to <code>in-progress/</code>:</p>
+<pre><code class="language-bash">rig issue approve i-0gh6
+# Approved i-0gh6: in-review → completed
+rig issue reject i-0gh6 --reason "Login fails with an empty password."
+# Rejected i-0gh6: in-review → in-progress
+</code></pre>
+<p>Both work only on issues in <code>in-review/</code>. <code>reject</code> adds the comment <code>Rejected: &lt;reason&gt;</code>, signed <code>rig</code>; the reason must not be empty.</p>
+<h2 id="rig-issue-archive"><a class="header" href="#rig-issue-archive">rig issue archive</a></h2>
+<p>The <code>archive</code> subcommand drops an issue:</p>
+<pre><code class="language-bash">rig issue archive i-0gh6 --reason "duplicate" --duplicate-of i-a6f3
+</code></pre>
+<p>It moves the issue to <code>archived/</code> and adds the comment <code>Archived: &lt;reason&gt;</code>, signed <code>rig</code>.</p>
+<h4 id="--reason"><a class="header" href="#--reason"><code>--reason</code></a></h4>
+<p>Required. Why the issue is dropped: usually won’t fix, duplicate or obsolete. One line, not empty.</p>
+<h4 id="--duplicate-of"><a class="header" href="#--duplicate-of"><code>--duplicate-of</code></a></h4>
+<p>The issue this one duplicates. It must be another existing issue; it is written to <code>duplicate_of:</code>.</p>
+<h2 id="rig-issue-comment"><a class="header" href="#rig-issue-comment">rig issue comment</a></h2>
+<p>The <code>comment</code> subcommand adds a comment to an issue:</p>
+<pre><code class="language-bash">rig issue comment i-0gh6 "Use the GitHub flow from the form." --author agent
+</code></pre>
+<p>The comment is appended to the end of the file, under <code>## Comments</code>:</p>
+<pre><code class="language-markdown">### agent · 2026-12-15T10:15:00Z
+
+Use the GitHub flow from the form.
+</code></pre>
+<p>The text may span several lines, but must not be empty. Spaces around it are trimmed.</p>
+<h4 id="--author-1"><a class="header" href="#--author-1"><code>--author</code></a></h4>
+<p>Required. Who writes the comment. One line, not empty.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-form-command"><a class="header" href="#the-form-command">The form command</a></h1>
+<p>Forms are decisions only the user can make, written as multiple-choice questions: <code>.project/forms/&lt;name&gt;.md</code>. A form exists only until it is applied:</p>
+<pre><code class="language-text">created by the agent → answered by the user → applied by the agent → deleted
+                            ↑                           |
+                            └── next round of questions ┘   (when answers open new questions)
+</code></pre>
+<ul>
+<li><a href="#rig-form-new"><code>rig form new &lt;name&gt; --context &lt;text&gt; --author &lt;who&gt;</code></a> — Creates a form.</li>
+<li><a href="#rig-form-add"><code>rig form add &lt;name&gt; &lt;question&gt; &lt;choice&gt;... --recommended &lt;letter&gt;</code></a> — Adds a question.</li>
+<li><a href="#rig-form-edit"><code>rig form edit &lt;name&gt; &lt;number&gt;</code></a> — Changes a question.</li>
+<li><a href="#rig-form-remove"><code>rig form remove &lt;name&gt; &lt;number&gt;</code></a> — Removes a question that no longer applies.</li>
+<li><a href="#rig-form-set"><code>rig form set &lt;name&gt; --completed yes|no</code></a> — Says whether more questions will follow.</li>
+<li><a href="#rig-form-list"><code>rig form list</code></a> — Lists forms and their status.</li>
+<li><a href="#rig-form-delete"><code>rig form delete &lt;name&gt;</code></a> — Deletes an applied form and unblocks issues.</li>
+</ul>
+<h2 id="rounds"><a class="header" href="#rounds">Rounds</a></h2>
+<p>A form works like a grilling session: the agent asks in rounds, and each round’s answers decide what is asked next.</p>
+<ol>
+<li>The agent adds every question whose answer does not depend on another open question, each with a recommended choice.</li>
+<li>The user answers some or all of them.</li>
+<li>The agent looks at what is left: rewords questions with <code>rig form edit</code>, drops the ones that no longer apply with <code>rig form remove</code>, and adds the next round with <code>rig form add</code>.</li>
+<li>Repeat until no question is left to ask. Then the agent applies the answers and deletes the form.</li>
+</ol>
+<p>Answering every question does not end a form: the answers may open the next round. The agent says when it is done asking with <a href="#rig-form-set"><code>rig form set --completed yes</code></a>.</p>
+<pre><code class="language-bash"># Round 1
+rig form add auth "Which login?" Email GitHub --recommended B
+rig form add auth "Store sessions where?" Cookie JWT --recommended A
+rig form add auth "Email provider?" SES Postmark --recommended B
+# The user ticks GitHub for question 1. Round 2:
+rig form remove auth 3                                    # no email, no email provider
+rig form edit auth 2 --question "Store GitHub sessions where?"
+rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recommended A
+</code></pre>
+<p>Two rules keep the answers safe:</p>
+<ul>
+<li><strong>Numbers never change while a question exists.</strong> Removing question 3 leaves 1, 2, 4, so commands the agent planned with those numbers still hit the right question. <code>add</code> uses one past the highest number left, so if the last question was removed, its number can be given again.</li>
+<li><strong>Answered questions are the user’s decisions.</strong> <code>edit</code> and <code>remove</code> refuse them, because an edit could leave the user’s tick on a question they never saw. <code>--discard-answer</code> does it anyway and clears the answer; use it only when the user asks to reopen a decision.</li>
+</ul>
+<h2 id="rig-form-new"><a class="header" href="#rig-form-new">rig form new</a></h2>
+<p>The <code>new</code> subcommand creates a form. It is used by the agent; the user answers.</p>
+<pre><code class="language-bash">rig form new login-method --context "Login blocks i-0gh6. Which provider?" --author agent
+</code></pre>
+<p>Names that look like issue IDs (<code>i-xxxx</code>) are refused.</p>
+<h4 id="--context"><a class="header" href="#--context"><code>--context</code></a></h4>
+<p>Required. Why the decision is needed, what it affects, and which issues it blocks. Not empty. It may span several lines, but no line may start with <code>#</code>: questions are <code>## N.</code> headings, so a heading in the context could add a fake question.</p>
+<h4 id="--author-2"><a class="header" href="#--author-2"><code>--author</code></a></h4>
+<p>Required. A GitHub username, or <code>agent</code>. One line, not empty.</p>
+<h2 id="rig-form-add"><a class="header" href="#rig-form-add">rig form add</a></h2>
+<p>The <code>add</code> subcommand appends a numbered question:</p>
+<pre><code class="language-bash">rig form add login-method "Which login?" "Email" "GitHub" --recommended B
+</code></pre>
+<pre><code class="language-markdown">## 1. Which login?
+
+- [ ] **A.** Email
+- [ ] **B.** GitHub [R]
+- [ ] **C.** Other:
+</code></pre>
+<ul>
+<li>The question and each choice are one line, not empty; spaces around them are trimmed. A line break could add fake questions or ticked boxes, so it is refused.</li>
+<li>It takes 2 to 25 choices. They get letters <code>A</code>, <code>B</code>, <code>C</code>…; <code>Other:</code> is added last.</li>
+<li>Questions are numbered one past the highest number in the form.</li>
+</ul>
+<h4 id="--recommended"><a class="header" href="#--recommended"><code>--recommended</code></a></h4>
+<p>Required. The letter of one of your choices (not <code>Other</code>), in any case. That choice is marked <code>[R]</code>.</p>
+<h2 id="rig-form-edit"><a class="header" href="#rig-form-edit">rig form edit</a></h2>
+<p>The <code>edit</code> subcommand changes a question:</p>
+<pre><code class="language-bash">rig form edit &lt;name&gt; &lt;number&gt; [--question &lt;text&gt;] [--choices &lt;choice&gt;... --recommended &lt;letter&gt;] [--recommended &lt;letter&gt;] [--discard-answer]
+</code></pre>
+<p>For example:</p>
+<pre><code class="language-bash">rig form edit auth 2 --question "Store GitHub sessions where?"
+# Updated question 2 in forms/auth.md
+rig form edit auth 2 --recommended B
+rig form edit auth 1 --choices GitHub Google --recommended A --discard-answer
+# Updated question 1 in forms/auth.md
+# Cleared the answer to question 1
+</code></pre>
+<ul>
+<li>Only the parts given change; the others are read from the question as it is. At least one of <code>--question</code>, <code>--choices</code>, <code>--recommended</code> is needed.</li>
+<li>The question block is rewritten in the format <code>rig form add</code> writes, with every box unticked and <code>Other:</code> empty. Any other text inside that question’s section is dropped.</li>
+<li>The same text rules as <code>add</code> apply: one line, not empty, trimmed.</li>
+<li>A question written by hand in another format cannot be read. Give <code>--question</code>, <code>--choices</code> and <code>--recommended</code> together to replace all of it, or edit it by hand.</li>
+</ul>
+<h4 id="--question"><a class="header" href="#--question"><code>--question</code></a></h4>
+<p>The new question text.</p>
+<h4 id="--choices"><a class="header" href="#--choices"><code>--choices</code></a></h4>
+<p>The new choices, 2 to 25; they replace all choices. Needs <code>--recommended</code>, because the old letter may not fit them.</p>
+<h4 id="--recommended-1"><a class="header" href="#--recommended-1"><code>--recommended</code></a></h4>
+<p>The letter of the recommended choice. Given alone, it moves the <code>[R]</code> mark.</p>
+<h4 id="--discard-answer"><a class="header" href="#--discard-answer"><code>--discard-answer</code></a></h4>
+<p>Allows changing an answered question; its answer is cleared.</p>
+<h2 id="rig-form-remove"><a class="header" href="#rig-form-remove">rig form remove</a></h2>
+<p>The <code>remove</code> subcommand removes the whole section of a question that no longer applies:</p>
+<pre><code class="language-bash">rig form remove auth 3
+# Removed question 3 from forms/auth.md
+</code></pre>
+<p>Other questions keep their numbers.</p>
+<h4 id="--discard-answer-1"><a class="header" href="#--discard-answer-1"><code>--discard-answer</code></a></h4>
+<p>Allows removing an answered question and its answer. Without it, answered questions are refused.</p>
+<h2 id="rig-form-set"><a class="header" href="#rig-form-set">rig form set</a></h2>
+<p>The <code>set</code> subcommand writes the form’s <code>completed:</code> field:</p>
+<pre><code class="language-bash">rig form set auth --completed yes
+# Set completed: yes in forms/auth.md
+</code></pre>
+<ul>
+<li><code>yes</code>: the agent will add no more questions after the ones in the form now.</li>
+<li><code>no</code>: another round may follow. <code>rig form new</code> writes <code>no</code>.</li>
+</ul>
+<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line; <code>set</code> fails on it and <code>list</code> reads it as <code>no</code>.</p>
+<h2 id="answering-a-form"><a class="header" href="#answering-a-form">Answering a form</a></h2>
+<p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>.</p>
+<h2 id="rig-form-list"><a class="header" href="#rig-form-list">rig form list</a></h2>
+<p>The <code>list</code> subcommand lists forms and their status:</p>
+<pre><code class="language-text">$ rig form list
+login-method  waiting (0/1 answered)
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Status</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>answered, complete</code></td><td>Every question is answered and <code>completed: yes</code>: the agent applies the answers and deletes the form</td></tr>
+<tr><td><code>answered, more questions coming</code></td><td>Every question is answered and <code>completed: no</code>: the agent adds the next round</td></tr>
+<tr><td><code>waiting (n/m answered)</code></td><td>Some questions are not answered</td></tr>
+<tr><td><code>empty</code></td><td>No questions yet</td></tr>
+</tbody>
+</table>
+</div>
+<p>A question is answered when it has a ticked box or text after <code>Other:</code>.</p>
+<p>Agents run this at the start of every session and handle answered forms first: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was <code>answered</code> becomes <code>waiting</code> again when the next round is added.</p>
+<h2 id="rig-form-delete"><a class="header" href="#rig-form-delete">rig form delete</a></h2>
+<p>The <code>delete</code> subcommand deletes a form and removes its name from <code>blocked_by</code> in every issue:</p>
+<pre><code class="language-bash">rig form delete login-method
+# Deleted forms/login-method.md
+# Unblocked issues/todo/i-0gh6.md
+</code></pre>
+<p>Delete a form only when no question is left to ask and its answers are applied (written into <code>spec/</code>, the roadmap or issues); the CLI does not check this.</p>
+<p>The format of a form file is described in <a href="#form">Form</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-note-command"><a class="header" href="#the-note-command">The note command</a></h1>
+<p>Notes are reference material in <code>.project/notes/</code>. They are not authoritative: <code>spec/</code> wins on conflict.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Folder</th><th>Holds</th></tr>
+</thead>
+<tbody>
+<tr><td><code>resources/</code></td><td>Research with its source and date. Never edited; replaced by a newer version</td></tr>
+<tr><td><code>drafts/</code></td><td>Documents still being written</td></tr>
+<tr><td><code>permanent/</code></td><td>Finished documents</td></tr>
+<tr><td><code>assets/</code></td><td>Images and files that notes embed. Not listed by <code>rig note</code></td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><a href="#rig-note-list"><code>rig note list</code></a> — Lists notes with title and summary.</li>
+<li><a href="#rig-note-draft--resource"><code>rig note draft &lt;name&gt;</code></a> — Creates a draft in <code>notes/drafts/</code>.</li>
+<li><a href="#rig-note-draft--resource"><code>rig note resource &lt;name&gt;</code></a> — Creates a resource in <code>notes/resources/</code>.</li>
+<li><a href="#rig-note-promote"><code>rig note promote &lt;name&gt;</code></a> — Moves a draft to <code>notes/permanent/</code>.</li>
+<li><a href="#rig-note-delete"><code>rig note delete &lt;name&gt;</code></a> — Deletes a note and lists files that link to it.</li>
+</ul>
+<h2 id="rig-note-list"><a class="header" href="#rig-note-list">rig note list</a></h2>
+<p>The <code>list</code> subcommand lists notes:</p>
+<pre><code class="language-text">$ rig note list
+drafts/auth-flow  Auth flow - How login works today.
+</code></pre>
+<p>It shows <code>&lt;folder&gt;/&lt;name&gt;</code>, then <code>title - summary</code> from the frontmatter.</p>
+<h4 id="--resources---drafts---permanent"><a class="header" href="#--resources---drafts---permanent"><code>--resources</code>, <code>--drafts</code>, <code>--permanent</code></a></h4>
+<p>Lists only the notes in that folder. Without flags, <code>list</code> shows all three folders; the flags can be combined.</p>
+<h2 id="rig-note-draft--resource"><a class="header" href="#rig-note-draft--resource">rig note draft / resource</a></h2>
+<p>The <code>draft</code> and <code>resource</code> subcommands create a note:</p>
+<pre><code class="language-bash">rig note draft auth-flow          # notes/drafts/auth-flow.md
+rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
+</code></pre>
+<p>The title comes from the name: <code>auth-flow</code> becomes <code>Auth flow</code>. Resources get <code>kind: research</code> and the <code>source</code> and <code>retrieved_at</code> fields to fill in.</p>
+<h2 id="rig-note-promote"><a class="header" href="#rig-note-promote">rig note promote</a></h2>
+<p>The <code>promote</code> subcommand moves a finished draft to <code>notes/permanent/</code>:</p>
+<pre><code class="language-bash">rig note promote auth-flow
+# Promoted auth-flow to notes/permanent/
+</code></pre>
+<p>It fails if there is no such draft, or if <code>notes/permanent/</code> already has a note with that name.</p>
+<h2 id="rig-note-delete"><a class="header" href="#rig-note-delete">rig note delete</a></h2>
+<p>The <code>delete</code> subcommand deletes a note:</p>
+<pre><code class="language-bash">rig note delete auth-flow
+# Deleted notes/permanent/auth-flow.md
+# These files still link to [[auth-flow]]:
+#   issues/todo/i-0gh6.md
+</code></pre>
+<p>It searches all three folders. After deleting, it lists every <code>.md</code> file in <code>.project/</code> that still links to the note (<code>[[name]]</code>, <code>[[name|text]]</code> or <code>[[name#heading]]</code>), so the links can be fixed. If the name exists in more than one folder, it refuses; delete one by hand.</p>
+<p>The format of a note file is described in <a href="#note">Note</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="output-and-exit-codes"><a class="header" href="#output-and-exit-codes">Output and exit codes</a></h1>
+<p>Every <code>rig</code> command reports in the same way:</p>
+<ul>
+<li><strong>Success:</strong> one short line per change on stdout, exit code <code>0</code>.</li>
+<li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written.</li>
+<li><strong>Wrong usage</strong> (no command, unknown command, missing argument, bad value): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="format"><a class="header" href="#format">Format</a></h1>
+<p>In this section you will learn about the files in a workspace. The CLI writes these formats and reads them back, so keep the marked parts intact when you edit them by hand.</p>
+<ul>
+<li><strong><a href="#configyaml">config.yaml</a></strong> — the workspace settings</li>
+<li><strong><a href="#issue">Issue</a></strong> — the frontmatter and sections of an issue file</li>
+<li><strong><a href="#note">Note</a></strong> — the frontmatter of a note file</li>
+<li><strong><a href="#form">Form</a></strong> — the layout of a form and its questions</li>
+<li><strong><a href="#roadmapmd">ROADMAP.md</a></strong> — the headings and fields of the roadmap</li>
+<li><strong><a href="#names-and-ids">Names and IDs</a></strong> — the rules for IDs, file names and text values</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="configyaml"><a class="header" href="#configyaml">config.yaml</a></h1>
+<p><code>.project/config.yaml</code> holds the workspace settings. <a href="#the-init-command"><code>rig init</code></a> writes it like this:</p>
+<pre><code class="language-yaml">version: 0.0.1
+
+project:
+  name: "my-app"        # the folder name at init time
+
+agent_files:
+  - AGENTS.md
+</code></pre>
+<p>Every command except <code>init</code> and <code>new</code> needs this file; a <code>.project/</code> without it is reported as broken (see <a href="#how-commands-find-the-workspace">how commands find the workspace</a>).</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="issue"><a class="header" href="#issue">Issue</a></h1>
+<p>An issue file starts with this frontmatter:</p>
+<pre><code class="language-markdown">---
+id: i-0gh6
+title: "Add login"
+type: feature
+labels: ["auth"]
+priority: medium
+area: null
+feature: null
+parent: null
+blocked_by: []
+author: "agent"
+created_at: 2026-12-15T10:15:00Z
+duplicate_of: null
+---
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>type</code></td><td><code>task</code>, <code>bug</code> or <code>feature</code></td></tr>
+<tr><td><code>priority</code></td><td><code>high</code>, <code>medium</code> or <code>low</code></td></tr>
+<tr><td><code>area</code></td><td>Optional: the spec area the issue touches</td></tr>
+<tr><td><code>feature</code></td><td>Optional: the roadmap feature number, quoted, like <code>"1.2"</code></td></tr>
+<tr><td><code>parent</code></td><td>The parent issue’s ID</td></tr>
+<tr><td><code>blocked_by</code></td><td>Issue IDs and open forms</td></tr>
+<tr><td><code>author</code></td><td>GitHub username, or <code>agent</code></td></tr>
+<tr><td><code>duplicate_of</code></td><td>Only set in <code>archived/</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Issues pulled from GitHub also have <code>milestone</code>, <code>assignees</code>, <code>updated_at</code>, <code>closed_at</code> and <code>github</code> (the GitHub issue number). Local issues leave them out.</p>
+<ul>
+<li>Keep <code>blocked_by</code> and <code>labels</code> as one-line lists (<code>[a, b]</code>); <code>rig form delete</code> edits them in that form.</li>
+</ul>
+<h2 id="sections"><a class="header" href="#sections">Sections</a></h2>
+<p>The body sections depend on the type:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th>Sections</th></tr>
+</thead>
+<tbody>
+<tr><td><code>feature</code></td><td>Description, Acceptance criteria</td></tr>
+<tr><td><code>bug</code></td><td>What happened, Expected, Steps to reproduce, Logs</td></tr>
+<tr><td><code>task</code></td><td>Description, Done when</td></tr>
+</tbody>
+</table>
+</div>
+<p>Every type then has: Out of scope, Plan, Review, Comments. Review has a <strong>Symptom / cause / fix</strong> line for bugs, so solved bugs can be found by search.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="note"><a class="header" href="#note">Note</a></h1>
+<p>A note file starts with this frontmatter:</p>
+<pre><code class="language-markdown">---
+title: "Auth flow"
+kind: research
+summary: "How login works."
+author: "agent"
+created_at: 2026-12-15T10:15:00Z
+source: "https://example.com/oauth"
+retrieved_at: 2026-12-15T10:15:00Z
+---
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>research</code>, <code>reference</code>, <code>guide</code> or <code>note</code></td></tr>
+<tr><td><code>summary</code></td><td>One sentence, shown by <code>rig note list</code></td></tr>
+<tr><td><code>author</code></td><td>GitHub username, or <code>agent</code></td></tr>
+<tr><td><code>source</code></td><td>Only in <code>resources/</code>: URL, file name, or <code>"pasted"</code></td></tr>
+<tr><td><code>retrieved_at</code></td><td>Only in <code>resources/</code>: when the source was read; it may have changed since</td></tr>
+</tbody>
+</table>
+</div>
+<p>The note folders are flat; <code>kind</code> is the category.</p>
+<h2 id="links"><a class="header" href="#links">Links</a></h2>
+<p>Link to notes and forms with <code>[[file-name]]</code>. <a href="#rig-note-delete"><code>rig note delete</code></a> also finds <code>[[name|text]]</code> and <code>[[name#heading]]</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="form"><a class="header" href="#form">Form</a></h1>
+<p>A form file looks like this:</p>
+<pre><code class="language-markdown">---
+title: "Login method"
+author: "agent"
+created_at: 2026-12-15T10:15:00Z
+completed: no
+---
+&gt; Decision form. ...
+
+## Context
+
+&lt;context&gt;
+
+## 1. &lt;question&gt;
+
+- [ ] **A.** &lt;choice&gt;
+- [ ] **B.** &lt;choice&gt; [R]
+- [ ] **C.** Other:
+</code></pre>
+<p><code>completed:</code> is <code>yes</code> when the agent will add no more questions, <code>no</code> while another round may follow. Change it with <a href="#rig-form-set"><code>rig form set</code></a>.</p>
+<p>Questions are <code>## &lt;number&gt;. &lt;question&gt;</code> headings; other <code>##</code> headings such as <code>## Context</code> are not questions.</p>
+<p>How forms are created, answered and applied is described in <a href="#the-form-command">the form command</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="roadmapmd"><a class="header" href="#roadmapmd">ROADMAP.md</a></h1>
+<p>A new <code>.project/ROADMAP.md</code> has only a legend and the <code># Status</code> and <code># Phases</code> headings. After a few <a href="#the-map-command"><code>rig map</code></a> commands it looks like this:</p>
+<pre><code class="language-markdown"># Status
+
+**Current Phase:** Phase 1
+
+# Phases
+
+## Milestones
+
+- [ ] MVP
+
+## Phase 1: Core
+
+One line on what the phase is.
+
+**Status:** Planned
+
+**Goal:** Usable CLI
+
+**Depends on:** None
+
+**End milestones:** MVP
+
+### Features
+
+#### Feature 1.1: Login
+
+One line on what the feature is.
+
+**Status:** Planned
+
+**Depends on:** None
+
+**Milestone:** MVP
+
+**Issues:** None
+</code></pre>
+<p>You can edit names, goals and descriptions freely. Keep:</p>
+<ul>
+<li>the heading formats <code># Phases</code>, <code>## Milestones</code>, <code>## Phase N: name</code>, <code>### Features</code>, <code>#### Feature N.M: name</code>;</li>
+<li>the <code>**Field:** value</code> lines, each starting at the beginning of its line;</li>
+<li>the <code>- [ ] name</code> milestone lines.</li>
+</ul>
+<p><code>Status</code> and <code>Issues</code> are written by the CLI; do not edit them.</p>
+<p>How the roadmap is changed from the command line is described in <a href="#the-map-command">the map command</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="names-and-ids"><a class="header" href="#names-and-ids">Names and IDs</a></h1>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Thing</th><th>ID</th><th>Rules</th></tr>
+</thead>
+<tbody>
+<tr><td>Issue</td><td><code>i-</code> and 4 random characters from <code>a-z0-9</code>, like <code>i-g3js</code></td><td>Given by the CLI. Link by ID, never by path: the file moves between folders</td></tr>
+<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional. No <code>/</code>, <code>\</code> or <code>:</code>, no leading <code>.</code>. Unique across <code>notes/</code> and <code>forms/</code></td></tr>
+<tr><td>Phase</td><td><code>1</code>, <code>2</code>…</td><td>Given by the CLI, never changes</td></tr>
+<tr><td>Feature</td><td><code>&lt;phase&gt;.&lt;n&gt;</code>, like <code>2.1</code></td><td>Given by the CLI, never changes</td></tr>
+<tr><td>Milestone</td><td>Its name</td><td>Unique after trimming spaces</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="text-values"><a class="header" href="#text-values">Text values</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Value</th><th>Rule</th></tr>
+</thead>
+<tbody>
+<tr><td>Issue title, author, label, area; archive reason</td><td>One line, not empty (<code>--area ""</code> clears the area)</td></tr>
+<tr><td>Roadmap names, descriptions, goals; milestone names</td><td>One line, not empty, not starting with <code>#</code>; trimmed</td></tr>
+<tr><td>Form question and choices (<code>add</code>, <code>edit</code>); form author</td><td>One line, not empty; trimmed</td></tr>
+<tr><td>Form context</td><td>Not empty; may span lines; no line starts with <code>#</code></td></tr>
+<tr><td>Issue comment</td><td>Not empty; may span lines</td></tr>
+</tbody>
+</table>
+</div>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="not-available-yet"><a class="header" href="#not-available-yet">Not available yet</a></h1>
+<p>These commands are planned, but not in <code>rig</code> 0.1.0 yet:</p>
+<ul>
+<li><strong>Interactive <code>rig init</code> / <code>rig new</code></strong> — Ask, like Vite or npm project creation, which agents are used (fills <code>agent_files</code> and writes the rigid block into each agent’s file, e.g. <code>AGENTS.md</code>, <code>CLAUDE.md</code>) and other setup choices. Flags such as <code>--agent</code> and <code>--yes</code> skip the questions for scripts and agents.</li>
+<li><strong><code>rig doctor</code></strong> — Check the installation and workspace health.</li>
+<li><strong><code>rig update</code></strong> — Update <code>rig</code>.</li>
+<li><strong><code>rig restore</code></strong> — Repair a broken <code>.project/</code>, such as a missing <code>config.yaml</code>.</li>
+<li><strong><code>rig check</code></strong> — Report format errors, duplicate note names and broken <code>[[links]]</code>.</li>
+<li><strong><code>rig tidy &lt;file&gt;</code></strong> — Bring hand-edited files back to the structured format.</li>
+<li><strong>Roadmap <code>Issues</code> line</strong> — Fill a feature’s <code>**Issues:**</code> line from the issues linked with <code>--feature</code>.</li>
+<li><strong><code>rig note import &lt;url|file&gt;</code></strong> — Import web pages, PDFs, files or pasted text into <code>notes/resources/</code>.</li>
+<li><strong><code>rig pull</code></strong> — Pull issues from GitHub.</li>
+<li><strong><code>rig spec import &lt;path&gt;</code></strong> — Copy spec files from another project.</li>
+</ul>
+<hr>
+<p><em><strong>Note:</strong></em> <em>The <code>rigid</code> skill already mentions <code>rig note import</code> and <code>rig check</code>; they fail until they are built.</em></p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="for-developers"><a class="header" href="#for-developers">For developers</a></h1>
+<p>This chapter is for people who want to work on <code>rig</code> itself. The crate is <code>app/rigid-cli</code> (package <code>rigid-cli</code>, binary <code>rig</code>).</p>
+<h2 id="building-and-testing"><a class="header" href="#building-and-testing">Building and testing</a></h2>
+<pre><code class="language-bash">cargo build                 # debug build: target/debug/rig
+cargo build --release       # small, optimized build: target/release/rig
+cargo test                  # unit tests + integration tests in tests/cli.rs
+cargo fmt --check           # formatting (rustfmt.toml)
+cargo clippy --all-targets  # lints
+</code></pre>
+<h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Path</th><th>Holds</th></tr>
+</thead>
+<tbody>
+<tr><td><code>src/main.rs</code></td><td>Parses arguments, runs the command, prints errors, sets the exit code</td></tr>
+<tr><td><code>src/cli.rs</code></td><td>All commands and flags (clap derive). Doc comments are the <code>--help</code> text</td></tr>
+<tr><td><code>src/commands/</code></td><td>One file per command: <code>init</code>, <code>new</code>, <code>skill</code>, <code>docs</code>, <code>map</code>, <code>issue</code>, <code>form</code>, <code>note</code>. <code>docs.rs</code> lists the pages compiled in</td></tr>
+<tr><td><code>src/workspace.rs</code></td><td>Finding <code>.project/</code>, name and one-line text checks, frontmatter reading, file listing</td></tr>
+<tr><td><code>src/templater.rs</code></td><td>Renders the templates (askama, compiled into the binary)</td></tr>
+<tr><td><code>src/skills.rs</code></td><td>The list of skills compiled into the binary, read by <code>rig skill</code></td></tr>
+<tr><td><code>templates/</code></td><td>Text of every generated file</td></tr>
+<tr><td><code>skills/&lt;name&gt;/SKILL.md</code></td><td>The skills, with <code>name</code> (same as the folder) and <code>description</code> frontmatter</td></tr>
+<tr><td><code>rigid-docs/</code></td><td>This documentation (mdBook). <code>src/</code> is compiled into the binary for <code>rig docs</code>; build the site with <code>mdbook build rigid-docs</code></td></tr>
+<tr><td><code>tests/cli.rs</code></td><td>Runs the built <code>rig</code> in temporary folders</td></tr>
+</tbody>
+</table>
+</div>
+<p>Dependencies: <code>clap</code>, <code>serde</code>, <code>yaml_serde</code>, <code>askama</code>. All file work is synchronous <code>std::fs</code>.</p>
+<h2 id="adding-a-skill"><a class="header" href="#adding-a-skill">Adding a skill</a></h2>
+<ol>
+<li>Write <code>skills/&lt;name&gt;/SKILL.md</code> with <code>name: &lt;name&gt;</code> and a <code>description:</code> that says when to use it.</li>
+<li>Add <code>("&lt;name&gt;", include_str!("../skills/&lt;name&gt;/SKILL.md"))</code> to <code>SKILLS</code> in <code>src/skills.rs</code>.</li>
+<li>Rebuild. A test fails if a skill folder with a <code>SKILL.md</code> is missing from <code>SKILLS</code>, or if its <code>name</code> does not match the folder.</li>
+</ol>
+<h2 id="adding-a-docs-page"><a class="header" href="#adding-a-docs-page">Adding a docs page</a></h2>
+<ol>
+<li>Write <code>rigid-docs/src/&lt;path&gt;.md</code>, starting with a <code># </code> title, and add it to <code>SUMMARY.md</code>.</li>
+<li>Add <code>("&lt;path&gt;", include_str!("../../rigid-docs/src/&lt;path&gt;.md"))</code> to <code>PAGES</code> in <code>src/commands/docs.rs</code>. A folder’s <code>README.md</code> is named after the folder.</li>
+<li>Rebuild. A test fails if a page is missing from <code>PAGES</code> or has no title.</li>
+</ol>
+<h2 id="rules-the-code-keeps"><a class="header" href="#rules-the-code-keeps">Rules the code keeps</a></h2>
+<ul>
+<li>Files are created with <code>create_new</code>, so existing files are never overwritten. Only the rigid block inside <code>AGENTS.md</code> is rewritten, between its markers.</li>
+<li>Changes rewrite only the lines they touch; hand-written text stays.</li>
+<li>Templates are normalized to <code>\n</code> line endings, so Windows checkouts produce the same files.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>

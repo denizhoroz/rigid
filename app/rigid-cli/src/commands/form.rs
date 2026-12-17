@@ -5,7 +5,9 @@ use std::io::{self, ErrorKind};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::cli::FormCommand;
+use serde::Deserialize;
+
+use crate::cli::{FormCommand, YesNo};
 use crate::{templater, workspace};
 
 /// Runs one `rig form` subcommand.
@@ -18,6 +20,15 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             author,
         } => create(&project, workspace::item_name(&name)?, &context, &author),
         FormCommand::List => list(&project),
+        FormCommand::Set { name, completed } => {
+            let name = workspace::item_name(&name)?;
+            let path = form_path(&project, name)?;
+            let value = if completed == YesNo::Yes { "yes" } else { "no" };
+            let text = workspace::set_field(&fs::read_to_string(&path)?, "completed", value)?;
+            fs::write(&path, text)?;
+            println!("Set completed: {value} in forms/{name}.md");
+            Ok(())
+        }
         FormCommand::Delete { name } => delete(&project, workspace::item_name(&name)?),
         FormCommand::Add {
             name,
@@ -301,14 +312,20 @@ fn questions(text: &str) -> Vec<Question> {
 }
 
 /// Prints every form with its status: `waiting`, `answered`, or `empty` (no questions).
+/// An answered form says whether the agent will ask more: `complete` or `more questions coming`.
 fn list(project: &Path) -> io::Result<()> {
     let mut rows = Vec::new();
     for path in workspace::md_files(&project.join("forms"))? {
-        let found = questions(&fs::read_to_string(&path)?);
+        let text = fs::read_to_string(&path)?;
+        let found = questions(&text);
         let answered = found.iter().filter(|q| q.answered).count();
         let status = match (found.len(), answered) {
             (0, _) => "empty".to_string(),
-            (total, done) if done == total => "answered".to_string(),
+            (total, done) if done == total => match completed(&text) {
+                Ok(true) => "answered, complete".to_string(),
+                Ok(false) => "answered, more questions coming".to_string(),
+                Err(problem) => format!("answered ({problem})"),
+            },
             (total, done) => format!("waiting ({done}/{total} answered)"),
         };
         rows.push((workspace::stem(&path), status));
@@ -321,6 +338,21 @@ fn list(project: &Path) -> io::Result<()> {
         println!("{name:<width$}  {status}");
     }
     Ok(())
+}
+
+/// Reads `completed:`. A form without it, made before the field existed, is not completed.
+fn completed(text: &str) -> Result<bool, String> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Meta {
+        completed: Option<String>,
+    }
+    let meta: Meta = workspace::frontmatter(text).map_err(|e| format!("bad frontmatter: {e}"))?;
+    match meta.completed.as_deref() {
+        None | Some("no") => Ok(false),
+        Some("yes") => Ok(true),
+        Some(other) => Err(format!("completed must be yes or no, not {other:?}")),
+    }
 }
 
 /// Deletes the form, then removes it from `blocked_by` in every issue.

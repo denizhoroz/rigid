@@ -8,10 +8,10 @@
 
 # Status
 
-<!-- One or two sentences on where the project stands. -->
+<!-- Project's current phase will be written in here. -->
 
-**Current Phase:** Phase 1
+
 
 # Phases
 
-## Milestones
+<!-- Project's phases will be written in here. -->

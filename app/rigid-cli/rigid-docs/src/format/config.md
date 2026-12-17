@@ -8,7 +8,7 @@ version: 0.0.1
 project:
   name: "my-app"        # the folder name at init time
 
-agent_files:
+agent_files:            # the agent files chosen at init; [] for none
   - AGENTS.md
 ```
 

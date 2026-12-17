@@ -3,5 +3,7 @@ version: 0.0.1
 project:
   name: {{ name|yaml }}
 
-agent_files:
-  - AGENTS.md
+agent_files:{% if agent_files.is_empty() %} []{% endif %}
+{%- for file in agent_files %}
+  - {{ file }}
+{%- endfor %}

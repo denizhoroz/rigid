@@ -1654,3 +1654,33 @@ fn promote_refuses_a_broken_draft_and_new_names_a_file() {
     let err = failed(rig(&dir, &["new", "afile"]));
     assert!(err.contains("already exists as a file"), "{err}");
 }
+
+#[test]
+fn agent_flag_picks_the_agent_files() {
+    let dir = fresh_dir("agent-flag");
+    fs::write(dir.join("CLAUDE.md"), "# Mine\n").unwrap();
+    let out = ok(rig(
+        &dir,
+        &["init", "--agent", "claude", "agents", "claude"],
+    ));
+    assert!(out.contains("Added the rigid block to CLAUDE.md"), "{out}");
+    assert!(
+        fs::read_to_string(dir.join("CLAUDE.md"))
+            .unwrap()
+            .contains("Run `rig skill`")
+    );
+    assert!(dir.join("AGENTS.md").is_file());
+    let config = fs::read_to_string(dir.join(".project/config.yaml")).unwrap();
+    assert!(
+        config.ends_with("agent_files:\n  - CLAUDE.md\n  - AGENTS.md\n"),
+        "{config}"
+    );
+
+    // `--agent` alone writes no agent file; without a terminal and a flag, AGENTS.md only.
+    ok(rig(&dir, &["new", "none", "--agent"]));
+    assert!(!dir.join("none/AGENTS.md").exists() && !dir.join("none/CLAUDE.md").exists());
+    let config = fs::read_to_string(dir.join("none/.project/config.yaml")).unwrap();
+    assert!(config.ends_with("agent_files: []\n"), "{config}");
+    ok(rig(&dir, &["new", "plain"]));
+    assert!(dir.join("plain/AGENTS.md").is_file() && !dir.join("plain/CLAUDE.md").exists());
+}

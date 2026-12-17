@@ -12,7 +12,7 @@ Skills are compiled into the binary, so they always match the installed version'
 
 Skills point agents to [`rig docs`](docs.md) for the full rules of each command.
 
-`skill` works in any folder, even before `rig init`. The rigid block that [`rig init`] writes into `AGENTS.md` points agents to it: "Run `rig skill` at the start of every session and follow it."
+`skill` works in any folder, even before `rig init`. The rigid block that [`rig init`] writes into `AGENTS.md` or `CLAUDE.md` points agents to it: "Run `rig skill` at the start of every session and follow it."
 
 #### Specify a topic
 

@@ -6,7 +6,7 @@ The `new` command creates a folder and a workspace inside it:
 rig new <name> [path]
 ```
 
-It creates the folder `<name>` inside `[path]`, then the workspace inside it, the same way [`rig init`] does.
+It creates the folder `<name>` inside `[path]`, then the workspace inside it, the same way [`rig init`] does. It asks for the agent files, or takes `--agent`, as `init` does; the question comes before anything is created.
 
 `<name>` is one folder name. `a/b`, `.` and `..` are refused; pass the parent as `[path]` instead. Names no platform can use are refused too: empty names, `* ? " < > |`, a leading or trailing space, a trailing `.`, and names Windows reserves, like `con`.
 

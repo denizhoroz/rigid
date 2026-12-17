@@ -5,11 +5,12 @@ use std::io::{self, ErrorKind};
 use std::path::Path;
 
 use super::init;
+use crate::cli::AgentFile;
 use crate::workspace;
 
 /// Creates `path/name` (`path` defaults to the current folder) and its missing parents,
 /// then the workspace inside it.
-pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
+pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io::Result<()> {
     // A name is one folder: no separators, no `.` or `..`, nothing a platform refuses.
     let problem = if Path::new(name).file_name() != Some(name.as_ref()) {
         Some("pass the parent folder as [path]".to_string())
@@ -23,6 +24,8 @@ pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
         ));
     }
     let path = &path.unwrap_or(Path::new(".")).join(name);
+    // Ask before creating anything, so a cancelled prompt leaves nothing behind.
+    let agents = init::choose(path, agent)?;
     if let Some(parent) = path.parent() {
         if parent.exists() && !parent.is_dir() {
             return Err(io::Error::new(
@@ -52,7 +55,7 @@ pub fn run(name: &str, path: Option<&Path>) -> io::Result<()> {
         ),
         _ => e,
     })?;
-    let created = init::create(path)?;
+    let created = init::create(path, &agents)?;
     println!("Created {} ({} files)", path.display(), created.files);
     Ok(())
 }

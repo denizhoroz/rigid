@@ -15,13 +15,22 @@ pub struct Cli {
 pub enum Command {
     /// Create the .project/ workspace in the current folder.
     #[command(visible_alias = "here")]
-    Init,
+    Init {
+        /// Agent files that get the rigid block, like `--agent agents claude`; `--agent` alone
+        /// picks none. Without it, a terminal asks, and anything else gets AGENTS.md.
+        #[arg(long, value_enum, num_args = 0..)]
+        agent: Option<Vec<AgentFile>>,
+    },
     /// Create a new folder named <name> with the .project/ workspace inside.
     New {
         /// Project name: the name of the folder to create.
         name: String,
         /// Folder to create it in; defaults to the current folder.
         path: Option<PathBuf>,
+        /// Agent files that get the rigid block, like `--agent agents claude`; `--agent` alone
+        /// picks none. Without it, a terminal asks, and anything else gets AGENTS.md.
+        #[arg(long, value_enum, num_args = 0..)]
+        agent: Option<Vec<AgentFile>>,
     },
     /// Work with notes in .project/notes/.
     Note {
@@ -215,6 +224,25 @@ pub fn feature_number(text: &str) -> Result<(usize, usize), String> {
     text.split_once('.')
         .and_then(|(phase, feature)| Some((phase.parse().ok()?, feature.parse().ok()?)))
         .ok_or_else(|| format!("{text:?} is not a feature number like 1.2"))
+}
+
+/// An agent instruction file that gets the rigid block.
+#[derive(Clone, Copy, PartialEq, ValueEnum)]
+pub enum AgentFile {
+    /// AGENTS.md: read by Codex, Cursor, Zed and most other agents.
+    Agents,
+    /// CLAUDE.md: read by Claude Code.
+    Claude,
+}
+
+impl AgentFile {
+    /// The file name, in the project root.
+    pub fn file(self) -> &'static str {
+        match self {
+            AgentFile::Agents => "AGENTS.md",
+            AgentFile::Claude => "CLAUDE.md",
+        }
+    }
 }
 
 #[derive(Subcommand)]

@@ -13,8 +13,10 @@ use clap::Parser;
 fn main() -> ExitCode {
     let cli = cli::Cli::parse();
     let result = match cli.command {
-        cli::Command::Init => commands::init::run(),
-        cli::Command::New { name, path } => commands::new::run(&name, path.as_deref()),
+        cli::Command::Init { agent } => commands::init::run(agent),
+        cli::Command::New { name, path, agent } => {
+            commands::new::run(&name, path.as_deref(), agent)
+        }
         cli::Command::Note { command } => commands::note::run(command),
         cli::Command::Form { command } => commands::form::run(command),
         cli::Command::Issue { command } => commands::issue::run(command),

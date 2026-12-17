@@ -43,6 +43,6 @@ Dependencies: `clap`, `serde`, `yaml_serde`, `askama`. All file work is synchron
 
 ## Rules the code keeps
 
-- Files are created with `create_new`, so existing files are never overwritten. Only the rigid block inside `AGENTS.md` is rewritten, between its markers.
+- Files are created with `create_new`, so existing files are never overwritten. Only the rigid block inside the chosen agent files is rewritten, between its markers.
 - Changes rewrite only the lines they touch; hand-written text stays.
 - Templates are normalized to `\n` line endings, so Windows checkouts produce the same files.

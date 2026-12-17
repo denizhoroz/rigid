@@ -1,11 +1,14 @@
 //! `rig init` (alias `rig here`): creates the `.project/` workspace in the current folder.
-//! Stops if the folder already has one. Also puts the rigid block into `AGENTS.md`.
+//! Stops if the folder already has one. Also puts the rigid block into the chosen agent files.
 
 use std::env;
 use std::fs::{self, OpenOptions};
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind, IsTerminal, Write};
 use std::path::Path;
 
+use clap::ValueEnum;
+
+use crate::cli::AgentFile;
 use crate::templater;
 
 /// Every folder under `.project/`. Hardcoded, because git does not keep empty folders.
@@ -60,8 +63,8 @@ pub struct Created {
     pub files: usize,
     /// Files it left alone because they already existed.
     pub skipped: usize,
-    /// What it did to `AGENTS.md`.
-    pub agents: AgentsMd,
+    /// What it did to each chosen agent file.
+    pub agents: Vec<(&'static str, AgentsMd)>,
 }
 
 /// What [`write_agent_block`] did to an agent file.
@@ -80,27 +83,91 @@ pub enum AgentsMd {
 }
 
 /// Runs `rig init` in the current folder.
-pub fn run() -> io::Result<()> {
-    let created = create(&env::current_dir()?)?;
+pub fn run(agent: Option<Vec<AgentFile>>) -> io::Result<()> {
+    let root = env::current_dir()?;
+    if root.join(".project").exists() {
+        // Checked before asking, so the user is not asked for nothing.
+        return Err(io::Error::new(
+            ErrorKind::AlreadyExists,
+            format!(
+                "{} already has a .project/; nothing changed",
+                root.display()
+            ),
+        ));
+    }
+    let agents = choose(&root, agent)?;
+    let created = create(&root, &agents)?;
     println!(
         "Created .project/ ({} files, {} skipped)",
         created.files, created.skipped
     );
-    match created.agents {
-        AgentsMd::Added => println!("Added the rigid block to AGENTS.md"),
-        AgentsMd::Replaced => println!("Updated the rigid block in AGENTS.md"),
-        AgentsMd::Broken => eprintln!(
-            "rig: warning: AGENTS.md has {START} or {END} without the other, so it was left \
-             alone; fix the markers or add the block by hand"
-        ),
-        AgentsMd::Created | AgentsMd::Unchanged => {}
-    }
+    report(&created);
     Ok(())
 }
 
+/// Prints what [`create`] did to each agent file, beyond creating it.
+pub fn report(created: &Created) {
+    for (file, what) in &created.agents {
+        match what {
+            AgentsMd::Added => println!("Added the rigid block to {file}"),
+            AgentsMd::Replaced => println!("Updated the rigid block in {file}"),
+            AgentsMd::Broken => eprintln!(
+                "rig: warning: {file} has {START} or {END} without the other, so it was left \
+                 alone; fix the markers or add the block by hand"
+            ),
+            AgentsMd::Created | AgentsMd::Unchanged => {}
+        }
+    }
+}
+
+/// The agent files for the workspace at `root`: the `--agent` list if given; else, in a
+/// terminal, the ones the user picks; else `AGENTS.md`, so scripts and agents need no flag.
+pub fn choose(root: &Path, agent: Option<Vec<AgentFile>>) -> io::Result<Vec<AgentFile>> {
+    if let Some(files) = agent {
+        let mut unique = Vec::new();
+        for file in files {
+            if !unique.contains(&file) {
+                unique.push(file);
+            }
+        }
+        return Ok(unique);
+    }
+    if !(io::stdin().is_terminal() && io::stderr().is_terminal()) {
+        return Ok(vec![AgentFile::Agents]);
+    }
+    let all = AgentFile::value_variants();
+    let items: Vec<String> = all
+        .iter()
+        .map(|f| {
+            let help = f
+                .to_possible_value()
+                .and_then(|v| v.get_help().map(|h| h.to_string()));
+            format!("{:<10} {}", f.file(), help.unwrap_or_default())
+        })
+        .collect();
+    // AGENTS.md is the default; a file the project already has is too.
+    let defaults: Vec<bool> = all
+        .iter()
+        .map(|f| *f == AgentFile::Agents || root.join(f.file()).is_file())
+        .collect();
+    let picked = dialoguer::MultiSelect::new()
+        .with_prompt("Agent files for the rigid block (Space selects, Enter confirms)")
+        .items(&items)
+        .defaults(&defaults)
+        .interact_opt()
+        .map_err(io::Error::other)?;
+    match picked {
+        Some(indexes) => Ok(indexes.into_iter().map(|i| all[i]).collect()),
+        None => Err(io::Error::new(
+            ErrorKind::Interrupted,
+            "cancelled; nothing was created",
+        )),
+    }
+}
+
 /// Creates the workspace in `root`. Stops if `root` already has a `.project/`. Existing files
-/// are never overwritten; only the rigid block inside `AGENTS.md` is written.
-pub fn create(root: &Path) -> io::Result<Created> {
+/// are never overwritten; only the rigid block inside each of `agents` is written.
+pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
     // `create_dir`, not `create_dir_all`: an existing `.project/` is an error, not reused.
     fs::create_dir(root.join(".project")).map_err(|e| match e.kind() {
         ErrorKind::AlreadyExists => io::Error::new(
@@ -119,8 +186,9 @@ pub fn create(root: &Path) -> io::Result<Created> {
     let mut created = Created {
         files: 0,
         skipped: 0,
-        agents: AgentsMd::Unchanged,
+        agents: Vec::new(),
     };
+    let agent_files: Vec<&str> = agents.iter().map(|f| f.file()).collect();
     // The project is named after its folder.
     let name = root
         .file_name()
@@ -128,7 +196,7 @@ pub fn create(root: &Path) -> io::Result<Created> {
         .unwrap_or_default();
     for (file, text) in FILES {
         let text = match *file {
-            ".project/config.yaml" => templater::config(&name)?,
+            ".project/config.yaml" => templater::config(&name, &agent_files)?,
             ".project/ROADMAP.md" => templater::roadmap()?,
             // A template saved or checked out on Windows may have `\r\n` line endings.
             _ => text.replace("\r\n", "\n"),
@@ -147,11 +215,14 @@ pub fn create(root: &Path) -> io::Result<Created> {
             Err(e) => return Err(e),
         }
     }
-    created.agents = write_agent_block(&root.join("AGENTS.md"))?;
-    match created.agents {
-        AgentsMd::Created => created.files += 1,
-        AgentsMd::Unchanged | AgentsMd::Broken => created.skipped += 1,
-        AgentsMd::Added | AgentsMd::Replaced => {}
+    for file in agent_files {
+        let what = write_agent_block(&root.join(file))?;
+        match what {
+            AgentsMd::Created => created.files += 1,
+            AgentsMd::Unchanged | AgentsMd::Broken => created.skipped += 1,
+            AgentsMd::Added | AgentsMd::Replaced => {}
+        }
+        created.agents.push((file, what));
     }
     Ok(created)
 }

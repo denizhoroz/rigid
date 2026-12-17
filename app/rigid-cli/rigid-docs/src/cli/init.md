@@ -8,6 +8,26 @@ rig init
 
 `rig here` is the same command.
 
+#### Agent files
+
+`init` puts the rigid block, which tells agents to run `rig skill`, into the agent files you choose:
+
+| File | Read by |
+|---|---|
+| `AGENTS.md` | Codex, Cursor, Zed and most other agents |
+| `CLAUDE.md` | Claude Code |
+
+In a terminal, `init` asks first. Space selects a file, Enter confirms, Esc cancels and creates nothing. `AGENTS.md` starts selected, and so does `CLAUDE.md` if the folder already has one.
+
+`--agent` skips the question:
+
+```bash
+rig init --agent agents claude   # both files
+rig init --agent                 # no agent file
+```
+
+Without `--agent` and without a terminal, as when an agent or a script runs it, `init` writes `AGENTS.md` only. The chosen files are listed in `agent_files` in [`config.yaml`](../format/config.md).
+
 The project name in `config.yaml` is the folder's name. When it is done, `init` prints what it created:
 
 ```text
@@ -20,7 +40,7 @@ If the folder already has a `.project/`, `init` stops; nothing is changed.
 
 #### Existing files
 
-`init` never overwrites a file. The one exception is the rigid block in `AGENTS.md`: the part between `<!-- rigid:start -->` and `<!-- rigid:end -->`. Nothing outside it is changed:
+`init` never overwrites a file. The one exception is the rigid block in each chosen agent file: the part between `<!-- rigid:start -->` and `<!-- rigid:end -->`. Nothing outside it is changed. For `AGENTS.md` (`CLAUDE.md` works the same):
 
 | `AGENTS.md` before | What `rig init` does | Prints |
 |---|---|---|

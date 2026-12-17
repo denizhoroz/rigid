@@ -13,6 +13,7 @@ const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 #[template(path = "config.yaml", escape = "none")]
 struct Config<'a> {
     name: &'a str,
+    agent_files: &'a [&'a str],
 }
 
 #[derive(Template)]
@@ -107,9 +108,9 @@ mod filters {
     }
 }
 
-/// A new `config.yaml` for the project named `name`.
-pub fn config(name: &str) -> io::Result<String> {
-    render(&Config { name })
+/// A new `config.yaml` for the project named `name`, listing the agent files rig writes.
+pub fn config(name: &str, agent_files: &[&str]) -> io::Result<String> {
+    render(&Config { name, agent_files })
 }
 
 /// A new `ROADMAP.md`: only the legend and the `# Status` and `# Phases` headings. `rig map`

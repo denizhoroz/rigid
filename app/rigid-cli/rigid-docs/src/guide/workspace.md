@@ -1,10 +1,10 @@
 # The workspace
 
-A workspace is the `.project/` folder that [`rig init`] creates, plus an `AGENTS.md` file next to it. Every file and folder is always created, even when empty:
+A workspace is the `.project/` folder that [`rig init`] creates, plus the agent files you chose next to it (`AGENTS.md`, `CLAUDE.md`). Every file and folder is always created, even when empty:
 
 ```text
 <project>/
-|- AGENTS.md                      # tells agents to run `rig skill` at the start of every session
+|- AGENTS.md, CLAUDE.md           # tell agents to run `rig skill` at the start of every session
 |- .project/
 |-- config.yaml                   # workspace settings
 |-- README.md                     # index of .project/: what each file is for, when to read it

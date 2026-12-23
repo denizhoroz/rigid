@@ -52,8 +52,7 @@ pub fn check_feature(project: &Path, number: (usize, usize)) -> io::Result<()> {
 
 impl Map {
     fn read(path: &Path) -> io::Result<Map> {
-        let text = fs::read_to_string(path)
-            .map_err(|e| io::Error::new(e.kind(), format!("cannot read ROADMAP.md: {e}")))?;
+        let text = workspace::read(path)?;
         Ok(Map {
             lines: lines_of(&text),
             newline: if text.contains("\r\n") { "\r\n" } else { "\n" },

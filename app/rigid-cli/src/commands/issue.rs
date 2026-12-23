@@ -39,15 +39,12 @@ struct Meta {
 
 /// Reads an issue's frontmatter, failing with the problem when it is missing or broken.
 fn read_meta(id: &str, path: &Path) -> io::Result<Meta> {
-    parse_meta(&fs::read_to_string(path)?)
+    parse_meta(&workspace::read(path)?)
         .map_err(|e| invalid(format!("{id} has bad frontmatter: {e}")))
 }
 
 fn parse_meta(text: &str) -> Result<Meta, String> {
-    let meta: Meta = workspace::frontmatter(text)?;
-    if !text.starts_with("---") {
-        return Err("the file does not start with `---` frontmatter".into());
-    }
+    let meta: Meta = workspace::required_frontmatter(text)?;
     bad_value(&meta).map_or(Ok(meta), Err)
 }
 
@@ -88,7 +85,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             fields,
         } => {
             let path = editable(&project, &id)?;
-            let mut text = fs::read_to_string(&path)?;
+            let mut text = workspace::read(&path)?;
             if let Some(title) = &title {
                 let title = one_line("title", title)?;
                 text = set_field(&text, "title", &templater::yaml(title.to_string()))?;
@@ -139,7 +136,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             let path = in_review(&project, &id)?;
             // shortcut: reject takes no --author, so the CLI signs the reason, as archive does.
             let text = with_comment(
-                &fs::read_to_string(&path)?,
+                &workspace::read(&path)?,
                 "rig",
                 &format!("Rejected: {reason}"),
             );
@@ -154,7 +151,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
         } => {
             let reason = one_line("reason", &reason)?;
             let path = editable(&project, &id)?;
-            let mut text = fs::read_to_string(&path)?;
+            let mut text = workspace::read(&path)?;
             if let Some(original) = &duplicate_of {
                 if *original == id {
                     return Err(invalid("an issue cannot duplicate itself"));
@@ -176,7 +173,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
                 return Err(invalid("the comment must not be empty"));
             }
             let path = editable(&project, &id)?;
-            let updated = with_comment(&fs::read_to_string(&path)?, author, &text);
+            let updated = with_comment(&workspace::read(&path)?, author, &text);
             fs::write(&path, updated)?;
             println!("Commented on {id}");
         }

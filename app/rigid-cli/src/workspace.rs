@@ -153,6 +153,24 @@ pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, Strin
     yaml_serde::from_str(&rest[..end]).map_err(|e| e.to_string())
 }
 
+/// Like [`frontmatter`], for issues and forms: `rig` never writes one without frontmatter, so a
+/// file that does not start with it is broken.
+pub fn required_frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, String> {
+    let meta = frontmatter(text)?;
+    if text.lines().next() != Some("---") {
+        return Err("the file does not start with `---` frontmatter".into());
+    }
+    Ok(meta)
+}
+
+/// Reads a file, and names it in the error.
+pub fn read(path: &Path) -> io::Result<String> {
+    fs::read_to_string(path).map_err(|e| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        io::Error::new(e.kind(), format!("cannot read {name}: {e}"))
+    })
+}
+
 /// Returns the `.md` files directly in `dir`, sorted. A missing folder has none.
 pub fn md_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
     let entries = match fs::read_dir(dir) {

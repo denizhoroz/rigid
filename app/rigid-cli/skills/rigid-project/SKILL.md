@@ -40,14 +40,14 @@ If `PROJECT.md` holds only the template note, or too little to plan from, tell t
 `rig project status` only says that the file changed, not what changed. To find out:
 
 - If the project uses git: `git diff -- .project/PROJECT.md` for changes that are not committed, and `git log -p -- .project/PROJECT.md` for committed ones.
-- Otherwise read `PROJECT.md` in full and compare it with `rig map`, `rig issue list` and `spec/`.
+- Otherwise read `PROJECT.md` in full and compare it with `ROADMAP.md`, `rig issue list` and `spec/`.
 
 Then handle each change on its own:
 
 | Change in PROJECT.md | Do |
 |---|---|
 | New goal or scope | Add milestones, phases or features (`rig skill roadmap`), and issues in `backlog/` if they belong to the current phase (`rig skill issues`). |
-| Reworded or changed goal or scope | Update the roadmap's names, descriptions and goals with `rig map ... set`. Update the matching issues in `backlog/`. Comment on matching issues that are past `backlog/` with `rig issue comment`. |
+| Reworded or changed goal or scope | Update the roadmap's names, descriptions and goals with `rig map ... set`. Update the matching issues in `backlog/`. Comment on matching open issues that are past `backlog/` with `rig issue comment`. |
 | Removed or reduced goal or scope | A form that lists every affected phase, feature and issue, one question for each: keep, change or drop it. Change or archive nothing until the user answers. Then archive the issues of what was dropped (`rig issue archive`); a phase or feature with no issues needs only the next step. `rig map` cannot remove a feature or rename a milestone, so tell the user the exact `ROADMAP.md` lines to delete or rename. |
 | Disagrees with a non-empty `spec/` file | A form question: keep the spec, or change it to match `PROJECT.md`. `spec/` wins until the user answers. Leave the roadmap and issues on that topic as they are until then. |
 | Says something about an empty `spec/` file | Draft that file, as in step 2. |

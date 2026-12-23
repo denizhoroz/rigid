@@ -114,7 +114,7 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
     };
     let name = workspace::stem(&from);
     let to = permanent.join(format!("{name}.md"));
-    workspace::frontmatter::<Meta>(&fs::read_to_string(&from)?).map_err(|e| {
+    workspace::frontmatter::<Meta>(&workspace::read(&from)?).map_err(|e| {
         io::Error::new(
             ErrorKind::InvalidData,
             format!("notes/drafts/{name}.md has bad frontmatter: {e}; fix it before promoting"),
@@ -169,8 +169,13 @@ fn delete(project: &Path, name: &str) -> io::Result<()> {
 
     let mut linking = Vec::new();
     for file in workspace::md_files_deep(project)? {
-        if fs::read_to_string(&file).is_ok_and(|text| links_to(&text, &name)) {
-            linking.push(workspace::relative_path(project, &file));
+        let relative = workspace::relative_path(project, &file);
+        match fs::read_to_string(&file) {
+            Ok(text) if links_to(&text, &name) => linking.push(relative),
+            Ok(_) => {}
+            Err(e) => eprintln!(
+                "rig: warning: skipped {relative}, so it may still link to [[{name}]]: {e}"
+            ),
         }
     }
     if !linking.is_empty() {

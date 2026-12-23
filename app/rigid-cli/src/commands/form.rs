@@ -6,6 +6,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 
 use super::issue;
 use crate::cli::{FormCommand, YesNo};
@@ -25,13 +26,15 @@ pub fn run(command: FormCommand) -> io::Result<()> {
         FormCommand::Set { name, completed } => {
             let (name, path) = find(&project, &name)?;
             let value = if completed == YesNo::Yes { "yes" } else { "no" };
-            let text = fs::read_to_string(&path)?;
+            let text = workspace::read(&path)?;
+            workspace::required_frontmatter::<IgnoredAny>(&text).map_err(|e| {
+                invalid(format!(
+                    "forms/{name}.md has bad frontmatter: {e}; fix it by hand"
+                ))
+            })?;
             let updated = workspace::set_field(&text, "completed", value).or_else(|e| {
                 // A form made before the field existed: add the line below the first `---`.
-                let (start, rest) = text
-                    .split_once('\n')
-                    .filter(|(start, _)| start.trim_end() == "---")
-                    .ok_or(e)?;
+                let (start, rest) = text.split_once('\n').ok_or(e)?;
                 let cr = &start[3..];
                 Ok::<_, io::Error>(format!("{start}\ncompleted: {value}{cr}\n{rest}"))
             })?;
@@ -47,7 +50,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             recommended,
         } => {
             let (name, path) = find(&project, &name)?;
-            let text = fs::read_to_string(&path)?;
+            let text = workspace::read(&path)?;
             let number = questions(&text).iter().map(|q| q.number).max().unwrap_or(0) + 1;
             let block = templater::form_question(number, &question, &choices, &recommended)?;
             fs::write(&path, format!("{}\n\n{block}", text.trim_end()))?;
@@ -73,7 +76,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
                 ));
             }
             let (name, path) = find(&project, &name)?;
-            let text = fs::read_to_string(&path)?;
+            let text = workspace::read(&path)?;
             let found = settled(&text, &name, number, discard_answer, "editing it")?;
             let block = &text[found.range.clone()];
             // Parts not given are read from the question as it is.
@@ -117,7 +120,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             discard_answer,
         } => {
             let (name, path) = find(&project, &name)?;
-            let text = fs::read_to_string(&path)?;
+            let text = workspace::read(&path)?;
             let found = settled(&text, &name, number, discard_answer, "removing it")?;
             fs::write(&path, replace_section(&text, found.range, ""))?;
             println!("Removed question {number} from forms/{name}.md");
@@ -312,7 +315,13 @@ fn questions(text: &str) -> Vec<Question> {
 fn list(project: &Path) -> io::Result<()> {
     let mut rows = Vec::new();
     for path in workspace::md_files(&project.join("forms"))? {
-        let text = fs::read_to_string(&path)?;
+        let text = match fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) => {
+                rows.push((workspace::stem(&path), format!("(cannot read: {e})")));
+                continue;
+            }
+        };
         let found = questions(&text);
         let answered = found.iter().filter(|q| q.answered).count();
         let status = match (found.len(), answered) {
@@ -344,7 +353,8 @@ fn completed(text: &str) -> Result<bool, String> {
     struct Meta {
         completed: Option<String>,
     }
-    let meta: Meta = workspace::frontmatter(text).map_err(|e| format!("bad frontmatter: {e}"))?;
+    let meta: Meta =
+        workspace::required_frontmatter(text).map_err(|e| format!("bad frontmatter: {e}"))?;
     match meta.completed.as_deref() {
         None | Some("no") => Ok(false),
         Some("yes") => Ok(true),
@@ -392,7 +402,7 @@ fn remove_blocker(text: &str, name: &str) -> Result<Option<String>, String> {
     struct Meta {
         blocked_by: Vec<String>,
     }
-    let blockers = workspace::frontmatter::<Meta>(text)?.blocked_by;
+    let blockers = workspace::required_frontmatter::<Meta>(text)?.blocked_by;
     if !blockers.iter().any(|blocker| blocker == name) {
         return Ok(None);
     }

@@ -17,17 +17,17 @@ A spec file has no frontmatter. It has one `#` title, one `##` heading for each 
 ```markdown
 # Behavior
 
-## Add a link
+## Book a room
 
-`shorty add <url>` saves the link and prints its code.
+The user picks a room, a day and a time, and gets a confirmation by email.
 
-- The link must start with `http://` or `https://`. Anything else shows `Not a link` and saves nothing.
-- Adding the same link again gives it another code. Both codes work.
+- A booking lasts 15 minutes to 4 hours. Anything else shows `Choose 15 minutes to 4 hours` and books nothing.
+- Two bookings of one room can touch, but not overlap.
 
-## Open a code
+## Cancel a booking
 
-- A code that was never given out shows `Unknown code`.
-- A link works for 30 days, because old codes are given out again.
+- Only the person who booked the room can cancel.
+- A booking that has started cannot be cancelled, because the invoice is sent at the start.
 ```
 
 `CONVENTIONS.md` starts with the commands:
@@ -37,8 +37,9 @@ A spec file has no frontmatter. It has one `#` title, one `##` heading for each 
 
 ## Commands
 
-- Test: `python -m unittest`
-- There is no build step and no linter.
+- Test: `npm test`
+- Lint: `npm run lint`
+- There is no build step.
 ```
 
 A `MODEL.md` has one `##` heading for each thing it describes. A table suits its states or fields:
@@ -46,12 +47,13 @@ A `MODEL.md` has one `##` heading for each thing it describes. A table suits its
 ```markdown
 # Behavior model
 
-## Link
+## Booking
 
 | State | Meaning | Moves on when |
 |---|---|---|
-| Active | `open` prints the link | 30 days have passed: it becomes expired |
-| Expired | `open` shows `This link has expired` | Never |
+| Booked | The room is reserved | The start time comes: it becomes started. The person cancels: it becomes cancelled |
+| Started | The room is in use, and the invoice is sent | Never |
+| Cancelled | The room is free again | Never |
 ```
 
 ## Rules

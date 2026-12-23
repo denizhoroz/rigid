@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
+            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -282,7 +282,7 @@ rig form edit auth 1 --choices GitHub Google --recommended A --discard-answer
 <li><code>yes</code>: the agent will add no more questions after the ones in the form now.</li>
 <li><code>no</code>: another round may follow. <code>rig form new</code> writes <code>no</code>.</li>
 </ul>
-<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line: <code>list</code> reads that as <code>no</code>, and <code>set</code> adds the line.</p>
+<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line: <code>list</code> reads that as <code>no</code>, and <code>set</code> adds the line. <code>set</code> refuses a form with broken frontmatter: fix it by hand first.</p>
 <h2 id="answering-a-form"><a class="header" href="#answering-a-form">Answering a form</a></h2>
 <p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>, on the same line or below it.</p>
 <h2 id="rig-form-list"><a class="header" href="#rig-form-list">rig form list</a></h2>
@@ -301,6 +301,7 @@ login-method  waiting (0/1 answered)
 <tr><td><code>answered (&lt;problem&gt;)</code></td><td>Every question is answered, but the frontmatter is broken or <code>completed:</code> is not <code>yes</code> or <code>no</code>: fix it by hand</td></tr>
 <tr><td><code>waiting (n/m answered)</code></td><td>Some questions are not answered</td></tr>
 <tr><td><code>empty</code></td><td>No questions yet</td></tr>
+<tr><td><code>(cannot read: &lt;problem&gt;)</code></td><td>The file cannot be read, for example because it is not UTF-8</td></tr>
 </tbody>
 </table>
 </div>

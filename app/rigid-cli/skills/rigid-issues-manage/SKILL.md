@@ -50,7 +50,7 @@ Build one issue at a time. If one is already in `in-progress/`, continue it from
 
 ## 3. Working in in-progress
 
-- Tick each Plan step as soon as it is done, before you start the next one: a session that stops halfway is continued from the first unticked step. Write notes indented under the step they belong to.
+- One Plan step at a time: do it, see its check pass, tick it, then start the next. Tick in an edit of its own, never in the command that does the work and never several at once: a tick means the check passed, and a session that stops halfway is continued from the first unticked step. Write notes indented under the step they belong to.
 - Work that the issue did not ask for becomes a new issue in `backlog/` (`rig skill issues`). Do not widen this one.
 - A decision only the user can make: create a form (`rig skill forms`) and add it to this issue's `blocked_by`, keeping the blockers already there. Then stop and tell the user. Do not start another issue unless they say to, or it is another fix from the same request.
 - A fact you need is not a reason to stop. Find it.

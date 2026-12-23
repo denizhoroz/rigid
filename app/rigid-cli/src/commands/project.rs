@@ -14,7 +14,7 @@ const KEY: &str = "project_synced";
 /// Runs one `rig project` subcommand in the workspace around the current folder.
 pub fn run(command: ProjectCommand) -> io::Result<()> {
     let project = workspace::find()?;
-    let text = fs::read_to_string(project.join("PROJECT.md")).map_err(|e| match e.kind() {
+    let text = workspace::read(&project.join("PROJECT.md")).map_err(|e| match e.kind() {
         io::ErrorKind::NotFound => io::Error::new(
             e.kind(),
             "no PROJECT.md in .project/; create it and describe the project there",
@@ -23,7 +23,7 @@ pub fn run(command: ProjectCommand) -> io::Result<()> {
     })?;
     let hash = hash(&text);
     let config_path = project.join("config.yaml");
-    let config = fs::read_to_string(&config_path)?;
+    let config = workspace::read(&config_path)?;
     // Both commands check the file first, so `sync` never writes into a broken config.
     let synced = yaml_serde::from_str::<Config>(&config)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("config.yaml: {e}")))?

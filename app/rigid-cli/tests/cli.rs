@@ -2038,3 +2038,110 @@ fn form_set_adds_a_missing_completed_line() {
     let text = fs::read_to_string(&path).unwrap();
     assert!(!text.replace("\r\n", "").contains('\n'), "{text:?}");
 }
+
+#[test]
+fn a_file_that_cannot_be_read_is_named_and_hides_no_other() {
+    let dir = fresh_dir("unreadable");
+    ok(rig(&dir, &["init"]));
+    for name in ["bad", "good"] {
+        ok(rig(
+            &dir,
+            &["form", "new", name, "--context", "c", "--author", "a"],
+        ));
+    }
+    fs::write(dir.join(".project/forms/bad.md"), b"\xe9").unwrap();
+    let list = ok(rig(&dir, &["form", "list"]));
+    assert!(list.contains("bad   (cannot read: "), "{list}");
+    assert!(list.contains("good  empty"), "{list}");
+    let add = ["form", "add", "bad", "Q", "a", "b", "--recommended", "A"];
+    let stderr = failed(rig(&dir, &add));
+    assert!(stderr.contains("cannot read bad.md: "), "{stderr}");
+
+    ok(rig(&dir, &["note", "draft", "target"]));
+    let link = dir.join(".project/notes/permanent/link.md");
+    fs::write(link, b"[[target]] \xe9").unwrap();
+    let output = rig(&dir, &["note", "delete", "target"]);
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    ok(output);
+    assert!(
+        stderr.contains("skipped notes/permanent/link.md, so it may still link to [[target]]"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn a_file_without_its_first_line_counts_as_broken() {
+    let dir = fresh_dir("no-first-line");
+    ok(rig(&dir, &["init"]));
+    let blocker = new_task(&dir, &[]);
+    let blocked = new_task(&dir, &["--blocked-by", &blocker]);
+    let path = dir.join(format!(".project/issues/backlog/{blocked}.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text.strip_prefix("---\n").unwrap()).unwrap();
+    for status in ["todo", "in-progress", "in-review"] {
+        ok(rig(&dir, &["issue", "move", &blocker, status]));
+    }
+    let output = rig(&dir, &["issue", "approve", &blocker]);
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    ok(output);
+    assert!(
+        stderr.contains(&format!("skipped issues/backlog/{blocked}.md")),
+        "{stderr}"
+    );
+
+    let question = "## 1. Q\n\n- [x] **A.** a [R]\n- [ ] **B.** Other:\n";
+    let form = dir.join(".project/forms/f.md");
+    for (head, problem) in [
+        ("title: \"F\"\ncompleted: no\n---\n", "does not start with"),
+        ("---\ntitle: a: b\ncompleted: no\n---\n", "mapping values"),
+        ("---\ntitle: \"F\"\ncompleted: no\n\n", "no closing"),
+    ] {
+        let text = format!("{head}\n{question}");
+        fs::write(&form, &text).unwrap();
+        let list = ok(rig(&dir, &["form", "list"]));
+        assert!(
+            list.contains("answered (bad frontmatter: ") && list.contains(problem),
+            "{list}"
+        );
+        let stderr = failed(rig(&dir, &["form", "set", "f", "--completed", "yes"]));
+        assert!(stderr.contains(problem), "{stderr}");
+        assert_eq!(fs::read_to_string(&form).unwrap(), text);
+    }
+}
+
+#[test]
+fn init_that_fails_on_one_agent_file_leaves_the_others_alone() {
+    let dir = fresh_dir("init-two-agents");
+    let (agents, claude) = (dir.join("AGENTS.md"), dir.join("CLAUDE.md"));
+    fs::write(&claude, b"\xff\xfe#\0").unwrap();
+    let init = ["init", "--agent", "agents", "claude"];
+    assert!(failed(rig(&dir, &init)).contains("CLAUDE.md"));
+    assert!(!agents.exists(), "AGENTS.md is not created");
+
+    fs::write(&agents, "# Mine\n").unwrap();
+    failed(rig(&dir, &init));
+    assert_eq!(fs::read_to_string(&agents).unwrap(), "# Mine\n");
+
+    fs::write(&claude, "# Claude\n").unwrap();
+    let writable = fs::metadata(&claude).unwrap().permissions();
+    let mut readonly = writable.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&claude, readonly).unwrap();
+    // root on Linux can write a read-only file.
+    if fs::OpenOptions::new().write(true).open(&claude).is_err() {
+        failed(rig(&dir, &init));
+        assert_eq!(fs::read_to_string(&agents).unwrap(), "# Mine\n");
+    }
+    fs::set_permissions(&claude, writable).unwrap();
+    ok(rig(&dir, &init));
+}
+
+#[test]
+fn issues_made_right_after_each_other_are_listed_in_that_order() {
+    let dir = fresh_dir("issue-order");
+    ok(rig(&dir, &["init"]));
+    let made: Vec<String> = (0..6).map(|_| new_task(&dir, &[])).collect();
+    let list = ok(rig(&dir, &["issue", "list"]));
+    let listed: Vec<&str> = list.lines().map(|line| &line[..6]).collect();
+    assert_eq!(listed, made);
+}

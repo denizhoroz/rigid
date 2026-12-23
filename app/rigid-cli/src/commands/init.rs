@@ -187,17 +187,22 @@ pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
     let agent_files: Vec<&str> = agents.iter().map(|f| f.file()).collect();
     // Before the rest, because these can be files the user already has: when one cannot be
     // read or written, `.project/` is still empty and goes away again, so init can be rerun.
+    let failed = |file: &str, e: io::Error| {
+        let _ = fs::remove_dir(root.join(".project"));
+        io::Error::new(
+            e.kind(),
+            format!(
+                "cannot add the rigid block to {file}: {e}; no .project/ was created. \
+                 {file} must be UTF-8 text and not read-only"
+            ),
+        )
+    };
+    // All are checked before one is written, so a bad file leaves the others as they were.
     for &file in &agent_files {
-        let what = write_agent_block(&root.join(file)).map_err(|e| {
-            let _ = fs::remove_dir(root.join(".project"));
-            io::Error::new(
-                e.kind(),
-                format!(
-                    "cannot add the rigid block to {file}: {e}; no .project/ was created. \
-                     {file} must be UTF-8 text and not read-only"
-                ),
-            )
-        })?;
+        plan_agent_block(&root.join(file)).map_err(|e| failed(file, e))?;
+    }
+    for &file in &agent_files {
+        let what = write_agent_block(&root.join(file)).map_err(|e| failed(file, e))?;
         match what {
             AgentsMd::Created => created.files += 1,
             AgentsMd::Unchanged | AgentsMd::Broken => created.skipped += 1,
@@ -234,28 +239,33 @@ pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
 /// Puts the rigid block into the agent file at `path`: creates the file, adds the block at
 /// the end, or replaces the old block between the markers. Text outside the block is kept.
 pub fn write_agent_block(path: &Path) -> io::Result<AgentsMd> {
+    let (what, updated) = plan_agent_block(path)?;
+    if let Some(updated) = updated {
+        fs::write(path, updated)?;
+    }
+    Ok(what)
+}
+
+/// What [`write_agent_block`] does to the file at `path`, and the new text if it changes. Fails
+/// if the file cannot be read, or has to change and cannot be written.
+fn plan_agent_block(path: &Path) -> io::Result<(AgentsMd, Option<String>)> {
     let block = AGENTS_BLOCK.replace("\r\n", "\n");
     let block = block.trim_end();
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == ErrorKind::NotFound => {
-            OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(path)?
-                .write_all(format!("{block}\n").as_bytes())?;
-            return Ok(AgentsMd::Created);
+            return Ok((AgentsMd::Created, Some(format!("{block}\n"))));
         }
         Err(e) => return Err(e),
     };
     let Some((updated, what)) = with_block(&text, block) else {
-        return Ok(AgentsMd::Broken);
+        return Ok((AgentsMd::Broken, None));
     };
     if updated == text {
-        return Ok(AgentsMd::Unchanged);
+        return Ok((AgentsMd::Unchanged, None));
     }
-    fs::write(path, updated)?;
-    Ok(what)
+    OpenOptions::new().write(true).open(path)?;
+    Ok((what, Some(updated)))
 }
 
 /// Returns `text` with `block` put in: in place of the old block, or at the end. The file's

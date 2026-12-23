@@ -19,7 +19,7 @@ Change the roadmap only through `rig map`. Editing `ROADMAP.md` by hand is for t
 
 ## 1. Read first
 
-- `rig map` for the current state.
+- `rig map` for the current state, and `ROADMAP.md` for descriptions, goals and dependencies: `rig map` leaves those out.
 - `PROJECT.md` for goals and scope. Read only the spec files the plan touches.
 - `rig form list`: a form may already be deciding the scope or the order.
 
@@ -81,7 +81,7 @@ Status is `planned`, `in-progress` or `completed`. The CLI does not update it fr
 - Rename or reword: `rig map phase set <n>` or `rig map feature set <n.m>` with `--name`, `--description` or `--goal`. `--description` replaces all the text between the heading and `**Status:**`.
 - Reorder: change `--depends`. Numbers stay as they are. The CLI rejects a loop.
 - To move a feature to another phase, delete a phase or feature, or clear `Depends on`, `Milestone` or `End milestones` back to `None`, no command exists. Tell the user exactly which line to change in `ROADMAP.md`.
-- Before changing a feature whose issues are past `backlog/`, check that the change still matches those issues. If it doesn't, comment on them with `rig issue comment`.
+- Before changing a feature with open issues past `backlog/`, check that the change still matches those issues. If it doesn't, comment on them with `rig issue comment`.
 
 ## When done
 

@@ -14,7 +14,7 @@ feature: null
 parent: null
 blocked_by: []
 author: "agent"
-created_at: 2026-12-15T10:15:00Z
+created_at: 2026-12-15T10:15:00.250Z
 duplicate_of: null
 ---
 ```

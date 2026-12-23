@@ -29,7 +29,7 @@ Ask in chat only when one narrow question is open and no issue has to wait for t
 
 ## Reporting
 
-Say what changed, one line per change: `Updated spec/`, `i-a6f3 is in review`. Add only what the user must act on: a form that waits, a blocker, how to verify and approve. Do not explain how rig works or what happens next in the workflow unless the user asks.
+Say what changed, one line per change: `Updated spec/`, `i-a6f3 is in review`. Add only what the user must act on: a form that waits, a blocker, how to verify and approve, an issue built on one that is not approved yet. Do not explain how rig works or what happens next in the workflow unless the user asks.
 
 ## Rules
 

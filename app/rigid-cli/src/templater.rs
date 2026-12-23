@@ -183,7 +183,7 @@ pub fn issue(
         kind,
         priority,
         author,
-        created_at: now_utc(),
+        created_at: now_utc_millis(),
     })
 }
 
@@ -285,6 +285,16 @@ pub fn now_utc() -> String {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |since_epoch| since_epoch.as_secs());
     format_utc(seconds)
+}
+
+/// Like [`now_utc`] with milliseconds, so issues made right after each other keep their order.
+fn now_utc_millis() -> String {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let seconds = format_utc(now.as_secs());
+    let millis = now.subsec_millis();
+    format!("{}.{millis:03}Z", seconds.trim_end_matches('Z'))
 }
 
 /// Formats seconds since 1970-01-01 as a UTC timestamp.

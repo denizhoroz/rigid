@@ -24,7 +24,7 @@ any open state → archived  (rig issue archive)
 
 - `rig issue move` allows only the steps from `backlog` to `in-review`. Other moves fail and print the allowed path. Only `rig issue approve` and `rig issue reject` end a review.
 - Moving to `in-progress` fails while `blocked_by` is not empty. The error marks blockers that are already completed or archived, and says how to clear them.
-- A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` is removed when `rig issue approve` completes it. An archived one stays; clear it with `rig issue set <id> --blocked-by`.
+- A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` is removed when `rig issue approve` completes it. An archived one stays; take it out with `rig issue set <id> --blocked-by <the rest>`, naming every blocker that still counts, because the flag replaces the whole list.
 - No command moves an issue back from `todo` to `backlog`. Leave it in `todo/`, or archive it.
 - `completed` and `archived` issues are a record: `set`, `comment` and `archive` refuse to change them, and deleting a form or approving a blocker leaves them as they are.
 - An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.

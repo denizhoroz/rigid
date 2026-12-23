@@ -153,7 +153,7 @@ rig form set auth --completed yes
 - `yes`: the agent will add no more questions after the ones in the form now.
 - `no`: another round may follow. `rig form new` writes `no`.
 
-Set it to `yes` when adding what you know is the last round, and back to `no` if the answers open new questions. A form made before this field existed has no `completed:` line: `list` reads that as `no`, and `set` adds the line.
+Set it to `yes` when adding what you know is the last round, and back to `no` if the answers open new questions. A form made before this field existed has no `completed:` line: `list` reads that as `no`, and `set` adds the line. `set` refuses a form with broken frontmatter: fix it by hand first.
 
 ## Answering a form
 
@@ -175,6 +175,7 @@ login-method  waiting (0/1 answered)
 | `answered (<problem>)` | Every question is answered, but the frontmatter is broken or `completed:` is not `yes` or `no`: fix it by hand |
 | `waiting (n/m answered)` | Some questions are not answered |
 | `empty` | No questions yet |
+| `(cannot read: <problem>)` | The file cannot be read, for example because it is not UTF-8 |
 
 A question is answered when it has a ticked box, or text after `Other:` or below it.
 

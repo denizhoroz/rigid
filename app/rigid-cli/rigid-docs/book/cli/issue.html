@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
+            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -197,7 +197,7 @@ any open state → archived  (rig issue archive)
 <ul>
 <li><code>rig issue move</code> allows only the steps from <code>backlog</code> to <code>in-review</code>. Other moves fail and print the allowed path. Only <code>rig issue approve</code> and <code>rig issue reject</code> end a review.</li>
 <li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty. The error marks blockers that are already completed or archived, and says how to clear them.</li>
-<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> is removed when <code>rig issue approve</code> completes it. An archived one stays; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
+<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> is removed when <code>rig issue approve</code> completes it. An archived one stays; take it out with <code>rig issue set &lt;id&gt; --blocked-by &lt;the rest&gt;</code>, naming every blocker that still counts, because the flag replaces the whole list.</li>
 <li>No command moves an issue back from <code>todo</code> to <code>backlog</code>. Leave it in <code>todo/</code>, or archive it.</li>
 <li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them, and deleting a form or approving a blocker leaves them as they are.</li>
 <li>An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.</li>

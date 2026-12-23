@@ -13,8 +13,8 @@ Everything else stays in `backlog/` until the user approves it: issues split fro
 
 ## 1. Read first
 
-- `rig issue list`, then `rig issue list --status archived` and `--status completed`. If an issue already covers the request, comment on it with `rig issue comment` instead of creating one.
-- For a roadmap phase or feature, read it in `rig map`. Read only the spec files the work touches.
+- `rig issue list`, then `rig issue list --status archived` and `--status completed`. If an open issue already covers the request, comment on it with `rig issue comment` instead of creating one. Completed and archived issues take no comments: tell the user which one covers the request, and if there is still work to do, create a new issue that names it.
+- For a roadmap phase or feature, read its section in `ROADMAP.md`: `rig map` shows only names and status. Read only the spec files the work touches.
 - Find the project's verify commands (test, lint, build) in `PROJECT.md`, `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one. If there are none yet, suggest them to the user in chat, not in a form: no issue has to wait for the answer. Write the answer into `spec/architecture/CONVENTIONS.md`. Until then, end each criterion with a step the user can take. Such criteria stay as they are once the commands are known.
 
 ## 2. Choose the type

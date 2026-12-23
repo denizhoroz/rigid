@@ -106,12 +106,14 @@ pub fn check_name_free(project: &Path, name: &str) -> io::Result<()> {
 pub fn one_line<'a>(what: &str, text: &'a str) -> io::Result<&'a str> {
     let text = text.trim();
     if text.is_empty() || text.contains(['\n', '\r']) {
-        return Err(io::Error::new(
-            ErrorKind::InvalidInput,
-            format!("the {what} must be one non-empty line"),
-        ));
+        return Err(invalid(format!("the {what} must be one non-empty line")));
     }
     Ok(text)
+}
+
+/// The error for input a command refuses.
+pub fn invalid(message: impl Into<String>) -> io::Error {
+    io::Error::new(ErrorKind::InvalidInput, message.into())
 }
 
 /// True for an issue ID: `i-` and 4 characters from `a-z0-9`, like `i-g3js`.
@@ -193,14 +195,19 @@ pub fn stem(path: &Path) -> String {
 }
 
 /// Replaces the value of `key:` in the frontmatter, and keeps the line's comment and the
-/// rest of the file byte for byte.
+/// rest of the file byte for byte. A value that spans lines, like a `- a` list, becomes one line.
 pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
     let mut updated = String::with_capacity(text.len() + value.len());
     let mut found = false;
     let mut in_frontmatter = false;
+    let mut in_old_value = false;
     for (index, line) in text.split_inclusive('\n').enumerate() {
         if line.trim_end() == "---" {
             in_frontmatter = index == 0;
+        }
+        in_old_value &= line.starts_with([' ', '\t', ']']) || line.starts_with("- ");
+        if in_old_value && !line.trim_start().starts_with('#') {
+            continue;
         }
         let rest = line
             .strip_prefix(key)
@@ -209,6 +216,7 @@ pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
         match rest {
             Some(rest) => {
                 found = true;
+                in_old_value = true;
                 updated.push_str(&format!("{key}: {value}{}", after_value(rest)));
             }
             None => updated.push_str(line),
@@ -225,27 +233,13 @@ pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
 
 /// Returns what follows a YAML value on its line: spaces, the `# comment`, the line ending.
 fn after_value(rest: &str) -> &str {
-    let body = rest.trim_start();
-    let end = match body.as_bytes().first() {
-        Some(b'"') => {
-            let mut escaped = false;
-            body.char_indices()
-                .skip(1)
-                .find(|&(_, c)| {
-                    let closing = c == '"' && !escaped;
-                    escaped = c == '\\' && !escaped;
-                    closing
-                })
-                .map_or(body.len(), |(i, _)| i + 1)
-        }
-        Some(b'[') => body.find(']').map_or(body.len(), |i| i + 1),
-        // A plain value ends where its comment starts.
-        _ => {
-            let comment = body.find(" #").unwrap_or(body.len());
-            body[..comment].trim_end().len()
-        }
-    };
-    &body[end..]
+    // A ` #` inside quotes is part of the value: the text before it is not valid YAML.
+    let value = rest
+        .match_indices(" #")
+        .map(|(comment, _)| &rest[..comment])
+        .find(|value| yaml_serde::from_str::<yaml_serde::Value>(value).is_ok())
+        .unwrap_or(rest);
+    &rest[value.trim_end().len()..]
 }
 
 #[cfg(test)]
@@ -288,5 +282,21 @@ mod tests {
     fn after_value_handles_escaped_quotes_and_crlf() {
         assert_eq!(after_value(" \"a \\\" # b\" # c\r\n"), " # c\r\n");
         assert_eq!(after_value(" plain\r\n"), "\r\n");
+        assert_eq!(after_value(" [\"a]b\", \"c # d\"]  # e\n"), "  # e\n");
+        assert_eq!(after_value(" 'it''s # 1' # c\n"), " # c\n");
+        assert_eq!(after_value("   # empty\n"), "   # empty\n");
+        assert_eq!(after_value("\n"), "\n");
+    }
+
+    #[test]
+    fn set_field_replaces_a_value_that_spans_lines() {
+        for old in ["\n  - a\n  - b\n", "\n- a\n- b\n", " [a,\n  b]\n"] {
+            let text = format!("---\nlabels:{old}area: null\n---\n- body\n");
+            assert_eq!(
+                set_field(&text, "labels", "[x]").unwrap(),
+                "---\nlabels: [x]\narea: null\n---\n- body\n",
+                "{old:?}"
+            );
+        }
     }
 }

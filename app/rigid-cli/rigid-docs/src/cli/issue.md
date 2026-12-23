@@ -25,7 +25,8 @@ any open state → archived  (rig issue archive)
 - `rig issue move` allows only the moves above. Other moves fail and print the allowed path. A move to `completed` always fails: only `rig issue approve` ends a review.
 - Moving to `in-progress` fails while `blocked_by` is not empty. The error marks blockers that are already completed or archived, and says how to clear them.
 - A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` is removed when `rig issue approve` completes it. An archived one stays; clear it with `rig issue set <id> --blocked-by`.
-- `completed` and `archived` issues are a record: `set`, `comment` and `archive` refuse to change them.
+- `completed` and `archived` issues are a record: `set`, `comment` and `archive` refuse to change them, and deleting a form or approving a blocker leaves them as they are.
+- An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.
 - By convention issues leave `backlog/` and `in-review/` only when the user moves them or asks the agent to (see `.project/README.md`). The CLI does not check who runs it.
 
 ## rig issue new
@@ -135,7 +136,8 @@ rig issue move --feature 1.2 todo
 ```
 
 - Issues already in the target status stay, and `completed` and `archived` issues are never moved.
-- An issue that cannot make the step, such as a blocked one, is skipped with its reason: `Skipped <id>: <reason>`.
+- An issue that cannot make the step, such as a blocked one, is skipped with its reason: `Skipped <id>: <reason>`. So is every issue with broken frontmatter, because its feature cannot be read.
+- Issues in `in-review` are always skipped, so a feature move never undoes a review. Use [`rig issue reject`](#rig-issue-approve--reject).
 - It fails when the feature does not exist, when it has no open issue outside the target status, or when no issue moved.
 
 ## rig issue approve / reject
@@ -149,7 +151,7 @@ rig issue reject i-0gh6 --reason "Login fails with an empty password."
 # Rejected i-0gh6: in-review → in-progress
 ```
 
-Both work only on issues in `in-review/`. `approve` also removes the issue from every other issue's `blocked_by` and prints `Unblocked <file>` for each. `reject` adds the comment `Rejected: <reason>`, signed `rig`; the reason is one line, not empty.
+Both work only on issues in `in-review/`. `approve` also removes the issue from `blocked_by` in every open issue and prints `Unblocked <file>` for each. `reject` adds the comment `Rejected: <reason>`, signed `rig`; the reason is one line, not empty.
 
 ## rig issue archive
 

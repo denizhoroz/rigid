@@ -180,7 +180,7 @@ Agents run this at the start of every session and handle answered forms first: s
 
 ## rig form delete
 
-The `delete` subcommand deletes a form and removes its name from `blocked_by` in every issue:
+The `delete` subcommand deletes a form and removes its name from `blocked_by` in every open issue. An issue with broken frontmatter is skipped with a warning:
 
 ```bash
 rig form delete login-method

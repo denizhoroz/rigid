@@ -1,7 +1,7 @@
 //! `rig note ...`: lists, creates, promotes and deletes notes in `.project/notes/`.
 
 use std::fs::{self, OpenOptions};
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -73,17 +73,16 @@ fn list(project: &Path, folders: &[&str]) -> io::Result<()> {
     if rows.is_empty() {
         println!("No notes.");
     }
+    let mut out = io::stdout().lock();
     let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
     for (name, line) in rows {
-        println!("{name:<width$}  {line}");
+        writeln!(out, "{name:<width$}  {line}")?;
     }
     Ok(())
 }
 
 /// Creates `notes/<folder>/<name>.md` from the note template.
 fn create(project: &Path, name: &str, folder: &str) -> io::Result<()> {
-    use std::io::Write;
-
     workspace::check_name_free(project, name)?;
     let text = templater::note(name, folder == "resources")?;
     let relative = format!("notes/{folder}/{name}.md");
@@ -128,6 +127,8 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
             format!("notes/permanent/{name}.md already exists"),
         ));
     }
+    // Git does not keep empty folders, so a fresh clone may not have it.
+    fs::create_dir_all(notes.join("permanent"))?;
     fs::rename(&from, &to)?;
     println!("Promoted {name} to notes/permanent/");
     Ok(())

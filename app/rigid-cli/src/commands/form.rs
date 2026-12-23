@@ -1,13 +1,15 @@
 //! `rig form ...`: creates, fills, edits, lists and deletes decision forms in `.project/forms/`.
 
 use std::fs::{self, OpenOptions};
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Write};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
+use super::issue;
 use crate::cli::{FormCommand, YesNo};
+use crate::workspace::invalid;
 use crate::{templater, workspace};
 
 /// Runs one `rig form` subcommand.
@@ -71,7 +73,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             // Parts not given are read from the question as it is.
             let old = parse_question(block);
             let not_rig_format = || {
-                invalid(&format!(
+                invalid(format!(
                     "question {number} is not in the format rig writes; give --question, \
                      --choices and --recommended to replace all of it, or edit it by hand"
                 ))
@@ -139,7 +141,7 @@ fn settled(
             )
         })?;
     if found.answered && !discard_answer {
-        return Err(invalid(&format!(
+        return Err(invalid(format!(
             "question {number} is answered; {doing} would drop the user's answer. \
              Add --discard-answer to do it anyway"
         )));
@@ -209,14 +211,8 @@ fn replace_section(text: &str, range: Range<usize>, block: &str) -> String {
     updated
 }
 
-fn invalid(message: &str) -> io::Error {
-    io::Error::new(ErrorKind::InvalidInput, message)
-}
-
 /// Creates `forms/<name>.md` from the form template, with no questions yet.
 fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result<()> {
-    use std::io::Write;
-
     if workspace::is_issue_id(name) {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
@@ -333,9 +329,10 @@ fn list(project: &Path) -> io::Result<()> {
     if rows.is_empty() {
         println!("No forms.");
     }
+    let mut out = io::stdout().lock();
     let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
     for (name, status) in rows {
-        println!("{name:<width$}  {status}");
+        writeln!(out, "{name:<width$}  {status}")?;
     }
     Ok(())
 }
@@ -355,68 +352,57 @@ fn completed(text: &str) -> Result<bool, String> {
     }
 }
 
-/// Deletes the form, then removes it from `blocked_by` in every issue.
+/// Deletes the form, then removes it from `blocked_by` in every open issue.
 fn delete(project: &Path, name: &str) -> io::Result<()> {
     fs::remove_file(form_path(project, name)?)?;
     println!("Deleted forms/{name}.md");
     unblock(project, name)
 }
 
-/// Removes `name`, a form or an issue ID, from `blocked_by` in every issue.
+/// Removes `name`, a form or an issue ID, from `blocked_by` in every open issue. Completed and
+/// archived issues are a record, so they stay as they are.
 pub(super) fn unblock(project: &Path, name: &str) -> io::Result<()> {
-    for issue in workspace::md_files_deep(&project.join("issues"))? {
-        let Ok(text) = fs::read_to_string(&issue) else {
-            continue;
-        };
-        if let Some(updated) = remove_blocker(&text, name) {
-            fs::write(&issue, updated)?;
-            println!("Unblocked {}", workspace::relative_path(project, &issue));
+    for &status in issue::OPEN {
+        for path in workspace::md_files(&project.join("issues").join(issue::name(status)))? {
+            let relative = workspace::relative_path(project, &path);
+            let updated = fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|text| remove_blocker(&text, name));
+            match updated {
+                Ok(Some(updated)) => {
+                    fs::write(&path, updated)?;
+                    println!("Unblocked {relative}");
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    eprintln!("rig: warning: skipped {relative}, so {name} may still block it: {e}")
+                }
+            }
         }
     }
     Ok(())
 }
 
-/// Removes `name` from the `blocked_by: [...]` line of the frontmatter, and keeps the rest of
-/// the file byte for byte. Returns `None` if nothing changed.
-// shortcut: handles the one-line `[a, b]` list of plain IDs and names that the issue template
-// uses, not a YAML block list (`- a` lines) or `[[links]]`; upgrade when issues are written by
-// hand that way.
-fn remove_blocker(text: &str, name: &str) -> Option<String> {
-    let mut updated = String::with_capacity(text.len());
-    let mut changed = false;
-    let mut in_frontmatter = false;
-    for (index, line) in text.split_inclusive('\n').enumerate() {
-        // Frontmatter is the block between a `---` first line and the next `---`.
-        if line.trim_end() == "---" {
-            in_frontmatter = index == 0;
-        }
-        let list = line
-            .strip_prefix("blocked_by:")
-            .filter(|_| in_frontmatter)
-            .and_then(|rest| rest.split_once('['))
-            .and_then(|(_, rest)| rest.split_once(']'));
-        let Some((items, tail)) = list else {
-            updated.push_str(line);
-            continue;
-        };
-        let all: Vec<&str> = items
-            .split(',')
-            .map(str::trim)
-            .filter(|i| !i.is_empty())
-            .collect();
-        let kept: Vec<&str> = all
-            .iter()
-            .copied()
-            .filter(|item| item.trim_matches(['"', '\'']) != name)
-            .collect();
-        if kept.len() == all.len() {
-            updated.push_str(line);
-            continue;
-        }
-        changed = true;
-        updated.push_str(&format!("blocked_by: [{}]{tail}", kept.join(", ")));
+/// Removes `name` from `blocked_by` in the frontmatter, and keeps the rest of the file byte for
+/// byte. Returns `None` if nothing changed, and an error if the frontmatter is broken.
+fn remove_blocker(text: &str, name: &str) -> Result<Option<String>, String> {
+    #[derive(Deserialize, Default)]
+    #[serde(default)]
+    struct Meta {
+        blocked_by: Vec<String>,
     }
-    changed.then_some(updated)
+    let blockers = workspace::frontmatter::<Meta>(text)?.blocked_by;
+    if !blockers.iter().any(|blocker| blocker == name) {
+        return Ok(None);
+    }
+    let kept: Vec<String> = blockers
+        .into_iter()
+        .filter(|blocker| blocker != name)
+        .map(issue::blocker)
+        .collect();
+    workspace::set_field(text, "blocked_by", &format!("[{}]", kept.join(", ")))
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -479,17 +465,23 @@ mod tests {
 
     #[test]
     fn remove_blocker_edits_only_the_frontmatter_list() {
-        let issue = "---\nid: i-1\nblocked_by: [i-2, auth, \"auth\"]  # ids and forms\n---\n\
+        let issue = "---\nid: i-aaaa\nblocked_by: [i-bbbb, auth, \"auth\"]  # ids and forms\n---\n\
                      blocked_by: [auth]\n";
-        let updated = remove_blocker(issue, "auth").unwrap();
+        let updated = remove_blocker(issue, "auth").unwrap().unwrap();
         assert_eq!(
             updated,
-            "---\nid: i-1\nblocked_by: [i-2]  # ids and forms\n---\nblocked_by: [auth]\n"
+            "---\nid: i-aaaa\nblocked_by: [i-bbbb]  # ids and forms\n---\nblocked_by: [auth]\n"
         );
         assert_eq!(
             remove_blocker(&updated, "auth"),
-            None,
+            Ok(None),
             "nothing left to remove"
         );
+        let comma = "---\nblocked_by: [\"a, b\", \"c, d\"]\n---\n";
+        assert_eq!(
+            remove_blocker(comma, "a, b"),
+            Ok(Some("---\nblocked_by: [\"c, d\"]\n---\n".into()))
+        );
+        assert!(remove_blocker("---\nblocked_by: [\n---\n", "a").is_err());
     }
 }

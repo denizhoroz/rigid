@@ -650,6 +650,18 @@ fn map_rejects_bad_input() {
             "already exists",
         ),
         (&["map", "current", "5"], "no Phase 5"),
+        (&["map", "milestone", "add", "None"], "means no milestone"),
+        (
+            &[
+                "map",
+                "phase",
+                "set",
+                "1",
+                "--description",
+                "**Status:** Completed",
+            ],
+            "**<field>:**",
+        ),
     ] {
         let stderr = failed(rig(&dir, args));
         assert!(stderr.contains(message), "{args:?}: {stderr}");
@@ -1683,4 +1695,132 @@ fn agent_flag_picks_the_agent_files() {
     assert!(config.ends_with("agent_files: []\n"), "{config}");
     ok(rig(&dir, &["new", "plain"]));
     assert!(dir.join("plain/AGENTS.md").is_file() && !dir.join("plain/CLAUDE.md").exists());
+}
+
+/// Creates a task with `extra` flags and returns its ID.
+fn new_task(dir: &Path, extra: &[&str]) -> String {
+    let args = ["issue", "new", "T", "--type", "task", "--author", "a"];
+    created_id(&ok(rig(dir, &[&args[..], extra].concat())))
+}
+
+#[test]
+fn promote_works_when_git_dropped_the_empty_permanent_folder() {
+    let dir = fresh_dir("promote-clone");
+    ok(rig(&dir, &["init"]));
+    ok(rig(&dir, &["note", "draft", "guide"]));
+    let permanent = dir.join(".project/notes/permanent");
+    fs::remove_dir(&permanent).unwrap();
+    ok(rig(&dir, &["note", "promote", "guide"]));
+    assert!(permanent.join("guide.md").is_file());
+}
+
+#[test]
+fn labels_and_form_names_with_yaml_characters_survive_changes() {
+    let dir = fresh_dir("yaml-characters");
+    ok(rig(&dir, &["init"]));
+    let form = ["form", "new", "a, b", "--context", "c", "--author", "a"];
+    ok(rig(&dir, &form));
+    let id = new_task(&dir, &["--label", "a]b", "--blocked-by", "a, b"]);
+    ok(rig(&dir, &["issue", "set", &id, "--label", "x"]));
+    ok(rig(&dir, &["form", "delete", "a, b"]));
+    let text = fs::read_to_string(dir.join(format!(".project/issues/backlog/{id}.md"))).unwrap();
+    assert!(
+        text.contains("labels: [\"x\"]\n") && text.contains("blocked_by: []\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn move_by_feature_keeps_reviews_and_names_broken_issues() {
+    let dir = workspace_with_roadmap("feature-review");
+    let issues = dir.join(".project/issues");
+    let reviewed = new_task(&dir, &["--feature", "1.1"]);
+    for step in ["todo", "in-progress", "in-review"] {
+        ok(rig(&dir, &["issue", "move", &reviewed, step]));
+    }
+    let waiting = new_task(&dir, &["--feature", "1.1"]);
+    ok(rig(&dir, &["issue", "move", &waiting, "todo"]));
+    fs::write(issues.join("todo/i-bbbb.md"), "---\nfeature: [\n---\n").unwrap();
+
+    let args = ["issue", "move", "--feature", "1.1", "in-progress"];
+    let out = ok(rig(&dir, &args));
+    assert!(out.contains(&format!("Moved {waiting}")), "{out}");
+    assert!(out.contains(&format!("Skipped {reviewed}")), "{out}");
+    assert!(out.contains("Skipped i-bbbb"), "{out}");
+    assert!(issues.join(format!("in-review/{reviewed}.md")).is_file());
+}
+
+#[test]
+fn an_issue_in_two_folders_is_never_overwritten() {
+    let dir = fresh_dir("issue-twice");
+    ok(rig(&dir, &["init"]));
+    let id = new_task(&dir, &[]);
+    let copy = dir.join(format!(".project/issues/todo/{id}.md"));
+    fs::write(&copy, "---\ntitle: other\n---\nPlan\n").unwrap();
+    let err = failed(rig(&dir, &["issue", "move", &id, "todo"]));
+    assert!(err.contains("more than one folder: backlog, todo"), "{err}");
+    assert!(fs::read_to_string(&copy).unwrap().ends_with("Plan\n"));
+}
+
+#[test]
+fn deleting_a_form_leaves_archived_issues_alone() {
+    let dir = fresh_dir("form-archived");
+    ok(rig(&dir, &["init"]));
+    let form = ["form", "new", "f", "--context", "c", "--author", "a"];
+    ok(rig(&dir, &form));
+    let id = new_task(&dir, &["--blocked-by", "f"]);
+    ok(rig(&dir, &["issue", "archive", &id, "--reason", "r"]));
+    // A broken issue cannot be unblocked, so it is named.
+    let broken = dir.join(".project/issues/todo/i-bbbb.md");
+    fs::write(&broken, "---\nblocked_by: [f\n---\n").unwrap();
+    let output = rig(&dir, &["form", "delete", "f"]);
+    let warning = String::from_utf8_lossy(&output.stderr).into_owned();
+    ok(output);
+    assert!(warning.contains("issues/todo/i-bbbb.md"), "{warning}");
+    let text = fs::read_to_string(dir.join(format!(".project/issues/archived/{id}.md"))).unwrap();
+    assert!(text.contains("blocked_by: [\"f\"]\n"), "{text}");
+}
+
+#[test]
+fn map_keeps_crlf_line_endings() {
+    let dir = workspace_with_roadmap("map-crlf");
+    let path = dir.join(".project/ROADMAP.md");
+    let text = fs::read_to_string(&path).unwrap().replace('\n', "\r\n");
+    fs::write(&path, text).unwrap();
+    ok(rig(&dir, &["map", "phase", "add", "Next"]));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains("## Phase 2: Next\r\n"), "{text:?}");
+    assert!(!text.replace("\r\n", "").contains('\n'), "{text:?}");
+}
+
+#[test]
+fn lists_stop_quietly_when_the_reader_closes_the_pipe() {
+    let dir = workspace_with_roadmap("closed-pipe");
+    new_task(&dir, &[]);
+    for args in [
+        &["issue", "list"][..],
+        &["form", "list"],
+        &["note", "list"],
+        &["map"],
+    ] {
+        if args[0] == "form" {
+            let form = ["form", "new", "f", "--context", "c", "--author", "a"];
+            ok(rig(&dir, &form));
+        } else if args[0] == "note" {
+            ok(rig(&dir, &["note", "draft", "n"]));
+        }
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_rig"))
+            .args(args)
+            .current_dir(&dir)
+            .stdout(writer)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }

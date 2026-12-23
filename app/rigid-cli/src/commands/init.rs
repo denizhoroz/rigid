@@ -61,7 +61,7 @@ const FILES: &[(&str, &str)] = &[
 pub struct Created {
     /// Files it created.
     pub files: usize,
-    /// Files it left alone because they already existed.
+    /// Agent files it left alone: the block was already there, or its markers are broken.
     pub skipped: usize,
     /// What it did to each chosen agent file.
     pub agents: Vec<(&'static str, AgentsMd)>,
@@ -202,18 +202,12 @@ pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
             _ => text.replace("\r\n", "\n"),
         };
         // `create_new` fails on an existing file instead of overwriting it.
-        match OpenOptions::new()
+        OpenOptions::new()
             .write(true)
             .create_new(true)
-            .open(root.join(file))
-        {
-            Ok(mut opened) => {
-                opened.write_all(text.as_bytes())?;
-                created.files += 1;
-            }
-            Err(e) if e.kind() == ErrorKind::AlreadyExists => created.skipped += 1,
-            Err(e) => return Err(e),
-        }
+            .open(root.join(file))?
+            .write_all(text.as_bytes())?;
+        created.files += 1;
     }
     for file in agent_files {
         let what = write_agent_block(&root.join(file))?;

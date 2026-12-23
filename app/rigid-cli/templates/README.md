@@ -69,10 +69,6 @@ behavior/       what it does          BEHAVIOR.md, MODEL.md, areas/
 
 Files in `spec/` are modular. A single file, an area file, a whole folder such as `design/`, or the whole `spec/` folder can be copied from another project to reuse its design, architecture or behavior.
 
-- `rig spec import <path>` copies spec files from another project.
-- Files copied in by hand are registered with `rig spec import`.
-- `--design`, `--architecture` or `--behavior` import only that folder.
-
 To keep them portable:
 
 - Write only rules and decisions, not project history. No issue, form or roadmap IDs inside `spec/`.

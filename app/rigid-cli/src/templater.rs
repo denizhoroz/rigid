@@ -47,7 +47,6 @@ struct Issue<'a> {
     priority: &'a str,
     author: &'a str,
     created_at: String,
-    github: bool,
 }
 
 #[derive(Template)]
@@ -170,7 +169,7 @@ pub fn form(name: &str, context: &str, author: &str) -> io::Result<String> {
     })
 }
 
-/// A new local issue. `kind` is task, bug or feature, and decides the sections.
+/// A new issue. `kind` is task, bug or feature, and decides the sections.
 pub fn issue(
     id: &str,
     title: &str,
@@ -185,7 +184,6 @@ pub fn issue(
         priority,
         author,
         created_at: now_utc(),
-        github: false,
     })
 }
 

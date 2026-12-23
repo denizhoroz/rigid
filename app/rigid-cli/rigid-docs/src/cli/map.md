@@ -59,7 +59,7 @@ The `milestone add` subcommand adds a milestone:
 rig map milestone add "MVP"
 ```
 
-Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so `" MVP"` is the same milestone as `"MVP"`.
+Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so `" MVP"` is the same milestone as `"MVP"`. `None` is refused: it means no milestone.
 
 ## rig map phase add / set
 
@@ -127,7 +127,7 @@ The milestone this feature counts toward.
 
 - `set` changes only the fields it is given, and needs at least one flag.
 - Referenced phases, features and milestones must exist. Milestone names given to `--end-milestones` and `--milestone` are trimmed before they are looked up.
-- Names, descriptions and goals are one line, not empty, and do not start with `#` (that would make a fake heading). Spaces around them are trimmed.
+- Names, descriptions and goals are one line, not empty, and do not start with `#` or `**<field>:**` (that would make a fake heading or field). Spaces around them are trimmed.
 - A phase or feature cannot depend on itself, or on one that already waits for it, directly or through a chain:
 
   ```text

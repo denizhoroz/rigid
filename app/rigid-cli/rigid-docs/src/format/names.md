@@ -12,8 +12,8 @@
 
 | Value | Rule |
 |---|---|
-| Issue title, author, label, area; archive and reject reason | One line, not empty (`--area ""` clears the area) |
-| Roadmap names, descriptions, goals; milestone names | One line, not empty, not starting with `#`; trimmed |
+| Issue title, author, label, area; archive and reject reason | One line, not empty; trimmed (`--area ""` clears the area) |
+| Roadmap names, descriptions, goals; milestone names | One line, not empty, not starting with `#` or `**<field>:**`; trimmed. A milestone cannot be named `None` |
 | Form question and choices (`add`, `edit`); form author | One line, not empty; trimmed |
 | Form context | Not empty; may span lines; no line starts with `#` |
 | Issue comment | Not empty; may span lines |

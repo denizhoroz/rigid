@@ -11,13 +11,6 @@ blocked_by: []
 author: {{ author|yaml }}
 created_at: {{ created_at }}
 duplicate_of: null
-{%- if github %}
-milestone: null
-assignees: []
-updated_at: null
-closed_at: null
-github: null
-{%- endif %}
 ---
 {%- if kind == "bug" %}
 ## What happened

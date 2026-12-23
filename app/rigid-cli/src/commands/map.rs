@@ -2,26 +2,25 @@
 //! the lines it touches, so text written by hand stays.
 
 use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::{self, Write};
 use std::ops::Range;
 use std::path::Path;
 
 use crate::cli::{FeatureCommand, MapCommand, MilestoneCommand, PhaseCommand};
 use crate::templater::{self, Feature, Phase};
-use crate::workspace;
+use crate::workspace::{self, invalid};
 
 /// Runs `rig map`: prints the overview, or applies one change and saves the file.
 pub fn run(command: Option<MapCommand>) -> io::Result<()> {
     let path = workspace::find()?.join("ROADMAP.md");
     let mut map = Map::read(&path)?;
     let Some(command) = command else {
-        print!("{}", map.overview());
-        return Ok(());
+        return io::stdout().write_all(map.overview().as_bytes());
     };
     let message = map.apply(command)?;
     let reached = map.tick_milestones();
-    let mut text = map.lines.join("\n");
-    text.push('\n');
+    let mut text = map.lines.join(map.newline);
+    text.push_str(map.newline);
     fs::write(&path, text)?;
     println!("{message}");
     for name in reached {
@@ -33,6 +32,8 @@ pub fn run(command: Option<MapCommand>) -> io::Result<()> {
 /// `ROADMAP.md` as lines, without line endings.
 struct Map {
     lines: Vec<String>,
+    /// The line ending to write back: a CRLF file stays CRLF.
+    newline: &'static str,
 }
 
 /// A `## Phase N: name` or `#### Feature N.M: name` heading.
@@ -51,8 +52,10 @@ pub fn check_feature(project: &Path, number: (usize, usize)) -> io::Result<()> {
 
 impl Map {
     fn read(path: &Path) -> io::Result<Map> {
+        let text = fs::read_to_string(path)?;
         Ok(Map {
-            lines: lines_of(&fs::read_to_string(path)?),
+            lines: lines_of(&text),
+            newline: if text.contains("\r\n") { "\r\n" } else { "\n" },
         })
     }
 
@@ -76,6 +79,11 @@ impl Map {
             } => {
                 // Trimmed, as names are when read back, so " MVP" cannot duplicate "MVP".
                 let name = one_line(&name, "milestone name")?;
+                if name == "None" {
+                    return Err(invalid(
+                        "`None` means no milestone in ROADMAP.md; pick another name",
+                    ));
+                }
                 let milestones = self.milestones();
                 if milestones.iter().any(|(_, _, m)| m == name) {
                     return Err(invalid(format!("milestone {name:?} already exists")));
@@ -538,16 +546,18 @@ fn lines_of(text: &str) -> Vec<String> {
     text.lines().map(String::from).collect()
 }
 
-/// Checks free text: one line, not empty, not a heading. A line break or a `#` heading would
-/// make fake phases or features in the file.
+/// Checks free text: one line, not empty, not a heading or a `**<field>:**` line. Those would
+/// make fake phases, features or statuses in the file.
 fn one_line<'a>(text: &'a str, what: &str) -> io::Result<&'a str> {
-    let text = text.trim();
-    if text.is_empty() || text.contains(['\n', '\r']) || text.starts_with('#') {
-        return Err(invalid(format!(
-            "the {what} must be one line of text, not empty and not starting with #"
-        )));
-    }
-    Ok(text)
+    workspace::one_line(what, text)
+        .ok()
+        .filter(|t| !t.starts_with('#') && !(t.starts_with("**") && t.contains(":**")))
+        .ok_or_else(|| {
+            invalid(format!(
+                "the {what} must be one line of text, not empty and not starting with # or \
+                 **<field>:**"
+            ))
+        })
 }
 
 fn one_line_or_empty<'a>(text: Option<&'a str>, what: &str) -> io::Result<&'a str> {
@@ -584,8 +594,4 @@ fn check_no_loop<T: Copy + PartialEq>(
         }
     }
     Ok(())
-}
-
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(ErrorKind::InvalidInput, message.into())
 }

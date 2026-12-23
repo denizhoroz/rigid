@@ -30,9 +30,7 @@ duplicate_of: null
 | `author` | GitHub username, or `agent` |
 | `duplicate_of` | Only set in `archived/` |
 
-Issues pulled from GitHub also have `milestone`, `assignees`, `updated_at`, `closed_at` and `github` (the GitHub issue number). Local issues leave them out.
-
-- Keep `blocked_by` and `labels` as one-line lists (`[a, b]`); `rig form delete` edits them in that form.
+- `blocked_by` and `labels` are one-line lists (`[a, b]`). A list written by hand over several lines works too; it becomes one line when a command changes it.
 
 ## Sections
 

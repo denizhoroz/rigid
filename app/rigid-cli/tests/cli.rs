@@ -2145,3 +2145,101 @@ fn issues_made_right_after_each_other_are_listed_in_that_order() {
     let listed: Vec<&str> = list.lines().map(|line| &line[..6]).collect();
     assert_eq!(listed, made);
 }
+
+#[test]
+fn issue_set_adds_an_optional_field_that_is_missing() {
+    let dir = fresh_dir("missing-field");
+    ok(rig(&dir, &["init"]));
+    let id = new_task(&dir, &[]);
+    let path = dir.join(format!(".project/issues/backlog/{id}.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(
+        &path,
+        text.replace("area: null\n", "")
+            .replace("title: \"T\"\n", ""),
+    )
+    .unwrap();
+    assert!(ok(rig(&dir, &["issue", "list"])).contains("(no title)"));
+    ok(rig(
+        &dir,
+        &["issue", "set", &id, "--area", "web", "--title", "New"],
+    ));
+    let text = fs::read_to_string(&path).unwrap();
+    let head = text.split("\n---\n").next().unwrap();
+    assert!(
+        head.contains("\narea: \"web\"") && head.contains("\ntitle: \"New\""),
+        "{text}"
+    );
+    assert!(ok(rig(&dir, &["issue", "list"])).contains("  New"));
+}
+
+#[test]
+fn frontmatter_errors_give_the_line_in_the_file() {
+    let dir = fresh_dir("error-line");
+    ok(rig(&dir, &["init"]));
+    let note = dir.join(".project/notes/drafts/n.md");
+    fs::write(note, "---\ntitle: a: b\n---\n").unwrap();
+    let list = ok(rig(&dir, &["note", "list"]));
+    assert!(list.contains("at line 2 column"), "{list}");
+}
+
+#[test]
+fn free_text_may_start_with_a_dash() {
+    let dir = fresh_dir("dash-text");
+    ok(rig(&dir, &["init"]));
+    let id = new_task(&dir, &[]);
+    for args in [
+        &["form", "new", "f", "--context", "- a", "--author", "a"][..],
+        &["issue", "comment", &id, "- one", "--author", "a"],
+        &["issue", "comment", &id, "--author", "a", "--two"],
+        &["issue", "comment", "--author", "a", &id, "- three"],
+        &["issue", "archive", &id, "--reason", "- dropped"],
+    ] {
+        ok(rig(&dir, args));
+    }
+    let path = dir.join(format!(".project/issues/archived/{id}.md"));
+    let text = fs::read_to_string(path).unwrap();
+    for comment in [
+        "\n- one\n",
+        "\n--two\n",
+        "\n- three\n",
+        "Archived: - dropped",
+    ] {
+        assert!(text.contains(comment), "{comment:?}: {text}");
+    }
+}
+
+#[test]
+fn map_without_milestones_has_no_milestones_line() {
+    let dir = fresh_dir("map-no-milestones");
+    ok(rig(&dir, &["init"]));
+    ok(rig(&dir, &["map", "phase", "add", "Core"]));
+    let map = ok(rig(&dir, &["map"]));
+    assert!(
+        map.contains("Phase 1: Core") && !map.contains("Milestones"),
+        "{map}"
+    );
+}
+
+#[test]
+fn init_says_when_dot_project_is_a_file() {
+    let dir = fresh_dir("project-file");
+    fs::write(dir.join(".project"), "").unwrap();
+    let stderr = failed(rig(&dir, &["init"]));
+    assert!(stderr.contains(".project is a file"), "{stderr}");
+}
+
+#[test]
+fn letter_case_hides_no_link_and_no_issue_id() {
+    let dir = fresh_dir("case-links");
+    ok(rig(&dir, &["init"]));
+    ok(rig(&dir, &["note", "draft", "auth-flow"]));
+    let other = dir.join(".project/notes/drafts/other.md");
+    fs::write(other, "See [[Auth-Flow|the flow]].\n").unwrap();
+    let deleted = ok(rig(&dir, &["note", "delete", "auth-flow"]));
+    assert!(deleted.contains("notes/drafts/other.md"), "{deleted}");
+
+    let form = ["form", "new", "I-AB12", "--context", "c", "--author", "a"];
+    let stderr = failed(rig(&dir, &form));
+    assert!(stderr.contains("looks like an issue ID"), "{stderr}");
+}

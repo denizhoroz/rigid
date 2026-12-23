@@ -58,10 +58,11 @@ Handle each finding by what you found:
 | A rule the code shows is missing from a non-empty file | Add it. |
 | The code contradicts a rule in `spec/` | A form question: keep the spec (then `rig skill spec-apply` plans the fix), or rewrite the rule to match the code. Leave the rule as it is until the user answers. |
 | Code that looks like a bug, and it is clear what was meant: an error swallowed, a check missing | Write the rule that was clearly meant, and create a `bug` issue in `backlog/` for the code (`rig skill issues`). |
+| Behavior that nothing confirms or contradicts, like where a data file is kept | Write it as a rule, and list it for the user to confirm. |
 | You cannot tell what was meant, such as two places that disagree | A form question (`rig skill forms`). Leave the rule out until the user answers. |
 
 Put all the questions about one spec folder in one form, with a recommended answer for each.
 
 ## When done
 
-Name the spec files you changed, the forms that wait for answers, the bug issues you created, by ID, and the folders you left empty.
+Name the spec files you changed, the forms that wait for answers, the rules the user should confirm, the bug issues you created, by ID, and the folders you left empty.

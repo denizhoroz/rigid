@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -182,7 +182,7 @@
 </thead>
 <tbody>
 <tr><td>Issue</td><td><code>i-</code> and 4 random characters from <code>a-z0-9</code>, like <code>i-g3js</code></td><td>Given by the CLI. Link by ID, never by path: the file moves between folders</td></tr>
-<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional, spaces around it trimmed (<code>"name .md"</code> is <code>name</code>). Not empty; no leading or trailing <code>.</code>; none of <code>/ \ : * ? " &lt; &gt; | # [ ]</code>; not a name Windows reserves, like <code>con</code> or <code>nul</code>. Unique across <code>notes/</code> and <code>forms/</code>. Where the disk ignores letter case, as on Windows and macOS, <code>Login</code> finds <code>login</code>. A form cannot be named like an issue ID, such as <code>i-ab12</code></td></tr>
+<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional, spaces around it trimmed (<code>"name .md"</code> is <code>name</code>). Not empty; no leading or trailing <code>.</code>; none of <code>/ \ : * ? " &lt; &gt; | # [ ]</code>; not a name Windows reserves, like <code>con</code> or <code>nul</code>. Unique across <code>notes/</code> and <code>forms/</code>. Where the disk ignores letter case, as on Windows and macOS, <code>Login</code> finds <code>login</code>. A form cannot be named like an issue ID, such as <code>i-ab12</code>, in any letter case</td></tr>
 <tr><td>Phase</td><td><code>1</code>, <code>2</code>…</td><td>Given by the CLI, never changes</td></tr>
 <tr><td>Feature</td><td><code>&lt;phase&gt;.&lt;n&gt;</code>, like <code>2.1</code></td><td>Given by the CLI, never changes</td></tr>
 <tr><td>Milestone</td><td>Its name</td><td>Unique after trimming spaces. Case counts: <code>MVP</code> and <code>mvp</code> are two milestones</td></tr>

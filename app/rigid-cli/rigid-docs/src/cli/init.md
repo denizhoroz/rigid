@@ -36,7 +36,7 @@ Created .project/ (12 files, 0 skipped)
 
 #### Existing workspaces
 
-If the folder already has a `.project/`, `init` stops; nothing is changed.
+If the folder already has a `.project/`, `init` stops; nothing is changed. It also stops if `.project` is a file.
 
 #### Existing files
 

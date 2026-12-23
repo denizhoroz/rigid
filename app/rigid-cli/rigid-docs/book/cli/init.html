@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -202,7 +202,7 @@ rig init --agent                 # no agent file
 <pre><code class="language-text">Created .project/ (12 files, 0 skipped)
 </code></pre>
 <h4 id="existing-workspaces"><a class="header" href="#existing-workspaces">Existing workspaces</a></h4>
-<p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed.</p>
+<p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed. It also stops if <code>.project</code> is a file.</p>
 <h4 id="existing-files"><a class="header" href="#existing-files">Existing files</a></h4>
 <p><code>init</code> never overwrites a file. The one exception is the rigid block in each chosen agent file: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed. For <code>AGENTS.md</code> (<code>CLAUDE.md</code> works the same):</p>
 <div class="table-wrapper">

@@ -30,6 +30,8 @@ duplicate_of: null
 | `author` | GitHub username, or `agent` |
 | `duplicate_of` | Only set in `archived/` |
 
+- The file name is the issue's ID. No command reads the `id:` line, so keep the two the same.
+- An optional field with no value is `null`. If its line is missing, `rig issue set` adds it.
 - `blocked_by` and `labels` are one-line lists (`[a, b]`). A list written by hand over several lines works too; it becomes one line when a command changes it.
 
 ## Sections

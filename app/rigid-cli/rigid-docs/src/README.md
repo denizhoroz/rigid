@@ -19,7 +19,7 @@ Version: 0.1.0
 
 **rigid** is a command line tool that creates and manages a `.project/` folder: one place in a repository where a user and an AI agent keep the project's spec, roadmap, issues, notes and open decisions as plain Markdown files.
 
-The `rig` CLI writes the structured parts (IDs, numbers, statuses, file moves), so files stay in a format that both people and agents can rely on. Free text such as descriptions, plans and comments stays editable by hand.
+The `rig` CLI writes the structured parts (IDs, numbers, statuses, file moves), so files stay in a format that both people and agents can rely on. Free text such as descriptions and plans stays editable by hand.
 
 * One [workspace] that holds the spec, roadmap, issues, notes and forms
 * A [roadmap] of milestones, phases and features in `ROADMAP.md`

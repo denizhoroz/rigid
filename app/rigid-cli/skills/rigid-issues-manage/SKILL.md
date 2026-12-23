@@ -41,7 +41,7 @@ Build one issue at a time. If one is already in `in-progress/`, continue it from
 1. Pick the next issue from `rig issue list --status todo`. It shows each issue's feature and blockers, the oldest issue first:
    - Skip issues that are `blocked by` something still open, unless step 3 lets you start them.
    - Issues of the current roadmap phase (`rig map`) come first, then `high` priority before `medium` before `low`, then the oldest.
-2. Read only that issue, including `## Comments`.
+2. Read only that issue, including `## Comments`. No command prints an issue: open its file.
 3. Clear blockers that are done. `--blocked-by` replaces the whole list, so give the ones that are left: `rig issue set <id> --blocked-by <remaining>`. If a blocker was archived, ask the user whether the issue still makes sense.
    - The user approved the issue together with its blocker: do not wait for the blocker's review. Once it is in `in-review/`, take it out of `blocked_by`, comment `Built on <blocker id>, which is not approved yet`, and tell the user.
 4. `rig issue move <id> in-progress`. This fails while `blocked_by` is not empty.
@@ -79,7 +79,7 @@ The user reviews. Approve or reject only when the user asks.
   1. Read the `Rejected:` comment.
   2. If the user changed what they want, edit the criteria (`Expected` in a bug) to match. If it is a different problem, outside this issue's criteria, it becomes a new issue in `backlog/` (`rig skill issues`), or a comment on the issue that covers it. Tell the user, and fix here only what this issue's criteria cover.
   3. Add new Plan steps for the fix under the old ones. Don't delete the old steps.
-  4. Untick every criterion. Run each check again, and tick it only when it passes.
+  4. Untick every criterion (a bug has none). Run each check again, and tick it only when it passes.
   5. Update `## Review` for the new state, and add the rejection, the fix and any changed criteria under **Decisions / deviations**.
   6. If a comment says another issue was `Built on` this one, run that issue's checks again too.
 

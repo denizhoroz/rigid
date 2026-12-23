@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -178,9 +178,9 @@
 <p>Every <code>rig</code> command reports in the same way:</p>
 <ul>
 <li><strong>Success:</strong> one short line per change on stdout, exit code <code>0</code>.</li>
-<li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written.</li>
+<li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written. That includes values <code>rig</code> has to look up, like a feature that is not in the roadmap.</li>
 <li><strong>Warning:</strong> <code>rig: warning: &lt;message&gt;</code> on stderr. The command still did its work, so the exit code stays <code>0</code>. It names what was left out, like an issue file that <code>rig form delete</code> could not read.</li>
-<li><strong>Wrong usage</strong> (no command, unknown command, missing argument, bad value): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
+<li><strong>Wrong usage</strong> (no command, unknown command, missing argument, a value the flag does not take): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
 </ul>
 
                     </main>

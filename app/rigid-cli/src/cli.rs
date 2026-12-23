@@ -326,7 +326,7 @@ pub enum IssueCommand {
         /// Issue ID, like i-g3js.
         id: String,
         /// What is wrong; added to the issue as a comment.
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         reason: String,
     },
     /// Move an issue to archived/ and record why.
@@ -334,7 +334,7 @@ pub enum IssueCommand {
         /// Issue ID, like i-g3js.
         id: String,
         /// Why it is dropped: won't fix, duplicate or obsolete.
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         reason: String,
         /// The issue this one duplicates.
         #[arg(long)]
@@ -345,6 +345,7 @@ pub enum IssueCommand {
         /// Issue ID, like i-g3js.
         id: String,
         /// The comment text.
+        #[arg(allow_hyphen_values = true)]
         text: String,
         /// Who writes it: a GitHub username, or `agent`.
         #[arg(long)]
@@ -411,7 +412,7 @@ pub enum FormCommand {
         /// Form name: the file name, with or without .md.
         name: String,
         /// Why the decision is needed, what it affects, and which issues it blocks.
-        #[arg(long)]
+        #[arg(long, allow_hyphen_values = true)]
         context: String,
         /// Who asks: a GitHub username, or `agent`.
         #[arg(long)]

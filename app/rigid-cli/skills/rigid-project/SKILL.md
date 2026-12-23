@@ -7,7 +7,7 @@ description: Use when `rig project status` says `never synced` or `changed since
 
 `PROJECT.md` is where the project starts. It is the user's prompt for the whole project: what it is, who it is for, its goals and scope. Everything else takes shape from it: the roadmap, the issues, and the `spec/` files that are still empty.
 
-- A rule in `spec/` wins over `PROJECT.md`, but only on its own topic. When the two disagree, ask the user with a form. Until the form is answered, `spec/` stays as it is.
+- A rule in `spec/` wins over `PROJECT.md`, but only on its own topic. When the two disagree, ask the user with a form, unless they just decided it in chat. Until the form is answered, `spec/` stays as it is.
 - The user can change `PROJECT.md` at any time. `rig project` tells you when it has changed.
 
 ## 1. Check the status
@@ -31,7 +31,7 @@ If `PROJECT.md` holds only the template note, or too little to plan from, tell t
 1. Read `PROJECT.md` in full, and every non-empty `spec/` file.
 2. List what only the user can decide and `PROJECT.md` does not say: scope, order, what counts as done. Ask about it in a form (`rig skill forms`). Plan the parts that do not depend on the answers.
 3. Draft each empty spec file that `PROJECT.md` has something to say about: what it does goes in `spec/behavior/`, how it looks in `spec/design/`, how it is built in `spec/architecture/`. Write only what `PROJECT.md` states, as rules, with no IDs and no history. Leave a file empty when `PROJECT.md` says nothing about it.
-4. Build the roadmap: milestones, phases and features (`rig skill roadmap`). Plan nothing `PROJECT.md` does not ask for.
+4. Build the roadmap: phases and features, and the milestones `PROJECT.md` names, if any (`rig skill roadmap`). Plan nothing `PROJECT.md` does not ask for.
 5. Create issues in `backlog/` for the features of the current phase (`rig skill issues`). Later phases get their issues when they become current.
 6. Sync (step 4).
 

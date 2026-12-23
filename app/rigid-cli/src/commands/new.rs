@@ -24,6 +24,10 @@ pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io
         ));
     }
     let path = &path.unwrap_or(Path::new(".")).join(name);
+    // Checked before asking, so the user is not asked for nothing.
+    if path.exists() {
+        return Err(already_there(path));
+    }
     // Ask before creating anything, so a cancelled prompt leaves nothing behind.
     let agents = init::choose(path, agent)?;
     if let Some(parent) = path.parent() {
@@ -39,25 +43,23 @@ pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io
     }
     // `create_dir`, not `create_dir_all`: an existing folder is an error, not reused.
     fs::create_dir(path).map_err(|e| match e.kind() {
-        // Suggest `rig init` only where it would work.
-        ErrorKind::AlreadyExists if path.is_file() => io::Error::new(
-            e.kind(),
-            format!("{} already exists as a file", path.display()),
-        ),
-        ErrorKind::AlreadyExists if path.join(".project").exists() => io::Error::new(
-            e.kind(),
-            format!("{} already exists and has a .project/", path.display()),
-        ),
-        ErrorKind::AlreadyExists => io::Error::new(
-            e.kind(),
-            format!(
-                "{} already exists; run `rig init` inside it instead",
-                path.display()
-            ),
-        ),
+        ErrorKind::AlreadyExists => already_there(path),
         _ => e,
     })?;
     let created = init::create(path, &agents)?;
     println!("Created {} ({} files)", path.display(), created.files);
     Ok(())
+}
+
+/// The error for a `path` that already exists. Suggests `rig init` only where it would work.
+fn already_there(path: &Path) -> io::Error {
+    let what = if path.is_file() {
+        " as a file"
+    } else if path.join(".project").exists() {
+        " and has a .project/"
+    } else {
+        "; run `rig init` inside it instead"
+    };
+    let message = format!("{} already exists{what}", path.display());
+    io::Error::new(ErrorKind::AlreadyExists, message)
 }

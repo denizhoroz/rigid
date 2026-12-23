@@ -32,13 +32,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
                     "forms/{name}.md has bad frontmatter: {e}; fix it by hand"
                 ))
             })?;
-            let updated = workspace::set_field(&text, "completed", value).or_else(|e| {
-                // A form made before the field existed: add the line below the first `---`.
-                let (start, rest) = text.split_once('\n').ok_or(e)?;
-                let cr = &start[3..];
-                Ok::<_, io::Error>(format!("{start}\ncompleted: {value}{cr}\n{rest}"))
-            })?;
-            fs::write(&path, updated)?;
+            fs::write(&path, workspace::set_field(&text, "completed", value)?)?;
             println!("Set completed: {value} in forms/{name}.md");
             Ok(())
         }
@@ -221,7 +215,7 @@ fn replace_section(text: &str, range: Range<usize>, block: &str) -> String {
 
 /// Creates `forms/<name>.md` from the form template, with no questions yet.
 fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result<()> {
-    if workspace::is_issue_id(name) {
+    if workspace::is_issue_id(&name.to_lowercase()) {
         return Err(io::Error::new(
             ErrorKind::InvalidInput,
             format!("{name} looks like an issue ID; pick another form name"),

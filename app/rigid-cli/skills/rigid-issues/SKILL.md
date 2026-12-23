@@ -79,4 +79,4 @@ Then fill the sections of each new file in `issues/backlog/`. No command writes 
 
 **Out of scope:** what a reader might expect in this issue but belongs elsewhere. Name the issue that covers it, if one exists. Write `None` when there is nothing to name.
 
-**Leave out** code file paths, function names and code: files move and get renamed, and the `## Plan` holds them. Links to `spec/` files are fine, and so are names the user types or sees: a command, a data file they open.
+**Leave out** code file paths, function names and code: files move and get renamed, and the `## Plan` holds them. Links to `spec/` files are fine, and so are names the user types or sees: a command, a data file they open. `Steps to reproduce` may hold code when a bug cannot be shown without it.

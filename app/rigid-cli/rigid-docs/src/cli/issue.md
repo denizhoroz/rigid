@@ -85,7 +85,7 @@ i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh
 
 The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.
 
-A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a `---` that is never closed, a byte order mark (BOM) at the start of the file, or a `type` or `priority` that is missing or that no command would write. Commands that change an issue refuse such a file.
+A file that cannot be read or has broken frontmatter is always listed, with the problem, even when `--type` or `--label` is given; `--status` still picks the folder. So is any other `.md` file in a status folder, like a `README.md`. Broken means no frontmatter, invalid YAML, a `---` that is never closed, a byte order mark (BOM) at the start of the file, or a `type` or `priority` that is missing or that no command would write. A command that is given such an issue refuses it.
 
 #### `--status`
 

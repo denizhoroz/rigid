@@ -6,7 +6,7 @@ The `map` command reads and changes `.project/ROADMAP.md`:
 rig map
 ```
 
-`rig roadmap` is the same command. Each change rewrites only the lines it touches, so text written by hand stays.
+`rig roadmap` is the same command. Each change rewrites only the lines it touches, so text written by hand stays. A file that mixes Windows and Unix line endings gets one kind.
 
 * [`rig map`](#rig-map) — Prints the overview.
 * [`rig map current <phase>`](#rig-map-current) — Sets `**Current Phase:**`.
@@ -98,7 +98,7 @@ The number of the phase this one waits for.
 
 #### `--end-milestones`
 
-The milestones reached at the end of this phase. Takes one or more names.
+The milestones reached at the end of this phase. Takes every value that follows it, so put the phase name first.
 
 ## rig map feature add / set
 
@@ -144,6 +144,7 @@ The milestone this feature counts toward.
   Only `set` can make a loop; `add` creates a phase or feature that nothing waits for yet. Loops written into `ROADMAP.md` by hand are not reported, but they do not hang the check.
 - `--description` replaces all the text between the heading and the `**Status:**` line.
 - `--depends`, `--milestone` and `--end-milestones` cannot be cleared from the command line once set. Change them back to `None` in `ROADMAP.md` by hand.
+- The status of a phase does not follow its features. Set it yourself: `rig map phase set <number> --status completed`.
 - After every change, milestones are ticked or unticked: ticked when all their features are `Completed`, unticked when one is not. A milestone with no features is left as it is. A newly reached milestone is printed: `Milestone reached: MVP`. Unticking prints nothing.
 
 The format of `ROADMAP.md` is described in [ROADMAP.md](../format/roadmap.md).

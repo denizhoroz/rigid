@@ -212,7 +212,7 @@ fn list(
                         "{:<7}  {:<6}  {}",
                         meta.kind.unwrap_or_default(),
                         meta.priority.unwrap_or_default(),
-                        meta.title.unwrap_or_default()
+                        meta.title.as_deref().unwrap_or("(no title)")
                     );
                     let mut notes = Vec::new();
                     if let Some(feature) = meta.feature {

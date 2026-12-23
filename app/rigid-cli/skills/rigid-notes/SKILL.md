@@ -92,7 +92,7 @@ Never edit a resource once it is written. To bring one up to date:
 A resource is read only when something links to it, so link it where it is needed:
 
 - From a draft or permanent note: `[[<name>]]` where the fact is used.
-- From an issue in `backlog/`: add `[[<name>]]` to its Description. From an open issue past `backlog/`: `rig issue comment <id> "Research: [[<name>]]" --author agent`.
+- From an issue in `backlog/`: add `[[<name>]]` to its Description (`What happened` in a bug). From an open issue past `backlog/`: `rig issue comment <id> "Research: [[<name>]]" --author agent`.
 - Never from `spec/`. `spec/` links only to `spec/`. Write the decided rule in `spec/` instead.
 
 ## 8. Write a draft from resources

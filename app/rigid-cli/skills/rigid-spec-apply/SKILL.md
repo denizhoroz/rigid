@@ -50,7 +50,7 @@ Follow `rig skill issues` for every issue:
 
 - Use `--feature <n.m>` for the area's feature, and `--area <area>` when the gap is in an area file.
 - Each issue is one vertical slice that can be checked on its own. Several gaps that are checked together, for example one entity's missing states, can be one issue.
-- Quote the spec rule in the Description, and link to its file, like `spec/behavior/BEHAVIOR.md`. Each acceptance criterion checks the rule and ends with its verify command.
+- Quote the spec rule in the Description (`Expected` in a bug), and link to its file, like `spec/behavior/BEHAVIOR.md`. Each acceptance criterion checks the rule and ends with its verify command; in a bug, `Expected` does.
 - An issue that depends on an unanswered form names the form in `--blocked-by`.
 
 ## When done

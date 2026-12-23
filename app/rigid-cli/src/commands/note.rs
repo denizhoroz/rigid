@@ -187,9 +187,11 @@ fn delete(project: &Path, name: &str) -> io::Result<()> {
     Ok(())
 }
 
-/// Returns true if `text` has `[[name]]`, `[[name|label]]` or `[[name#heading]]`.
+/// Returns true if `text` has `[[name]]`, `[[name|label]]` or `[[name#heading]]`, in any letter
+/// case: on Windows and macOS those links find the note too.
 fn links_to(text: &str, name: &str) -> bool {
-    let needle = format!("[[{name}");
+    let text = text.to_lowercase();
+    let needle = format!("[[{}", name.to_lowercase());
     text.match_indices(&needle).any(|(start, _)| {
         matches!(
             text[start + needle.len()..].chars().next(),

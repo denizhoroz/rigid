@@ -39,7 +39,7 @@ rig form add <name> "<question>" "<choice>" "<choice>" --recommended <letter>
 - Most important first: the user may answer only the first few.
 - One decision per question. "Which login, and where are sessions stored?" is two questions.
 - 2 to 5 choices, each one a real option. Each choice names its trade-off in a few words: `"Cookie: simple, same domain only"`. The form has no other place for reasons except the context.
-- Always recommend the choice you would pick, so the user can accept it with one tick.
+- Always recommend the choice you would pick, so the user can accept it with one tick. If the question asks for a fact only the user knows, like which provider they use, your pick is a guess: say so in the question.
 - A question that depends on an unanswered one waits for a later round.
 
 Then say whether more will follow:
@@ -58,6 +58,8 @@ At the start of a session, and when the user says they answered, run `rig form l
 | `waiting (n/m answered)` | Wait. If the answered questions unlock new ones, you may add them now. |
 | `answered, more questions coming` | Add the next round, or mark it complete if nothing is left to ask. |
 | `answered, complete` | Apply the answers and delete the form (step 5). |
+| `answered (<problem>)`, `(cannot read: <problem>)` | Tell the user what is wrong with the file. They fix it by hand. |
+| `empty` | Add the first round, or delete the form if nothing is left to ask. |
 
 For the next round:
 

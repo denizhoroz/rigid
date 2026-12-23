@@ -32,10 +32,10 @@ rig map
 
 ## Tracking work
 
-Create an issue for the feature:
+Create an issue for the feature, which is number 1.1 in the overview:
 
 ```bash
-rig issue new "Add login" --type feature --author agent --label auth
+rig issue new "Add login" --type feature --author agent --feature 1.1 --label auth
 ```
 
 The CLI prints the new issue's ID. The ID is random, so yours will be different:

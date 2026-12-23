@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -178,7 +178,7 @@
 <p>The <code>map</code> command reads and changes <code>.project/ROADMAP.md</code>:</p>
 <pre><code class="language-bash">rig map
 </code></pre>
-<p><code>rig roadmap</code> is the same command. Each change rewrites only the lines it touches, so text written by hand stays.</p>
+<p><code>rig roadmap</code> is the same command. Each change rewrites only the lines it touches, so text written by hand stays. A file that mixes Windows and Unix line endings gets one kind.</p>
 <ul>
 <li><a href="#rig-map"><code>rig map</code></a> — Prints the overview.</li>
 <li><a href="#rig-map-current"><code>rig map current &lt;phase&gt;</code></a> — Sets <code>**Current Phase:**</code>.</li>
@@ -236,7 +236,7 @@ rig map phase set &lt;number&gt; [--name &lt;text&gt;] [--description &lt;text&g
 <h4 id="--depends"><a class="header" href="#--depends"><code>--depends</code></a></h4>
 <p>The number of the phase this one waits for.</p>
 <h4 id="--end-milestones"><a class="header" href="#--end-milestones"><code>--end-milestones</code></a></h4>
-<p>The milestones reached at the end of this phase. Takes one or more names.</p>
+<p>The milestones reached at the end of this phase. Takes every value that follows it, so put the phase name first.</p>
 <h2 id="rig-map-feature-add--set"><a class="header" href="#rig-map-feature-add--set">rig map feature add / set</a></h2>
 <p>The <code>feature add</code> subcommand adds a feature to a phase, and <code>feature set</code> changes one:</p>
 <pre><code class="language-bash">rig map feature add &lt;phase&gt; &lt;name&gt; [--description &lt;text&gt;] [--depends &lt;n.m&gt;] [--milestone &lt;name&gt;]
@@ -275,6 +275,9 @@ rig: Phase 1 cannot depend on Phase 3: Phase 3 already waits for Phase 1
 </li>
 <li>
 <p><code>--depends</code>, <code>--milestone</code> and <code>--end-milestones</code> cannot be cleared from the command line once set. Change them back to <code>None</code> in <code>ROADMAP.md</code> by hand.</p>
+</li>
+<li>
+<p>The status of a phase does not follow its features. Set it yourself: <code>rig map phase set &lt;number&gt; --status completed</code>.</p>
 </li>
 <li>
 <p>After every change, milestones are ticked or unticked: ticked when all their features are <code>Completed</code>, unticked when one is not. A milestone with no features is left as it is. A newly reached milestone is printed: <code>Milestone reached: MVP</code>. Unticking prints nothing.</p>

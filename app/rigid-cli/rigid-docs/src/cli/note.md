@@ -63,6 +63,6 @@ rig note delete auth-flow
 #   issues/todo/i-0gh6.md
 ```
 
-It searches all three folders. After deleting, it lists every `.md` file in `.project/` that still links to the note (`[[name]]`, `[[name|text]]` or `[[name#heading]]`), so the links can be fixed. A file it cannot read is skipped with a warning. If the name exists in more than one folder, it refuses; delete one by hand.
+It searches all three folders. After deleting, it lists every `.md` file in `.project/` that still links to the note (`[[name]]`, `[[name|text]]` or `[[name#heading]]`, in any letter case), so the links can be fixed. A file it cannot read is skipped with a warning. If the name exists in more than one folder, it refuses; delete one by hand.
 
 The format of a note file is described in [Note](../format/note.md).

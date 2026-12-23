@@ -150,7 +150,9 @@ pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, Strin
             .map(|i| i + 1)
             .ok_or("the frontmatter has no closing `---` line")?
     };
-    yaml_serde::from_str(&rest[..end]).map_err(|e| e.to_string())
+    // With the first `---`, so the line numbers in errors are the ones in the file.
+    let end = text.len() - rest.len() + end;
+    yaml_serde::from_str(&text[..end]).map_err(|e| e.to_string())
 }
 
 /// Like [`frontmatter`], for issues and forms: `rig` never writes one without frontmatter, so a
@@ -238,6 +240,7 @@ pub fn stem(path: &Path) -> String {
 
 /// Replaces the value of `key:` in the frontmatter, and keeps the line's comment and the
 /// rest of the file byte for byte. A value that spans lines, like a `- a` list, becomes one line.
+/// A field that is not there yet is added below the first `---`.
 pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
     let mut updated = String::with_capacity(text.len() + value.len());
     let mut found = false;
@@ -265,10 +268,15 @@ pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
         }
     }
     if !found {
-        return Err(io::Error::new(
-            ErrorKind::InvalidInput,
-            format!("the frontmatter has no `{key}:` field"),
-        ));
+        let newline = if text.starts_with("---\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        let rest = text
+            .strip_prefix(&format!("---{newline}"))
+            .ok_or_else(|| invalid("the file does not start with `---` frontmatter"))?;
+        return Ok(format!("---{newline}{key}: {value}{newline}{rest}"));
     }
     Ok(updated)
 }
@@ -317,7 +325,11 @@ mod tests {
             "---\ntitle: \"New\"  # note\narea: \"auth\"               # optional\n\
              blocked_by: []  # ids\n---\narea: body\n"
         );
-        assert!(set_field(&text, "missing", "x").is_err());
+        assert_eq!(
+            set_field("---\r\na: 1\r\n---\r\n", "missing", "x").unwrap(),
+            "---\r\nmissing: x\r\na: 1\r\n---\r\n"
+        );
+        assert!(set_field("a: 1\n", "a", "x").is_err());
     }
 
     #[test]

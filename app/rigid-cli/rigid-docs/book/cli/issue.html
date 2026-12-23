@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -232,7 +232,7 @@ i-0gh6  backlog      feature  medium  Add login
 i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
 </code></pre>
 <p>The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
-<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. Commands that change an issue refuse such a file.</p>
+<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when <code>--type</code> or <code>--label</code> is given; <code>--status</code> still picks the folder. So is any other <code>.md</code> file in a status folder, like a <code>README.md</code>. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. A command that is given such an issue refuses it.</p>
 <h4 id="--status"><a class="header" href="#--status"><code>--status</code></a></h4>
 <p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
 <h4 id="--type-1"><a class="header" href="#--type-1"><code>--type</code></a></h4>

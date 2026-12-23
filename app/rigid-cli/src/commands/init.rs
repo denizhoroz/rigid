@@ -87,13 +87,7 @@ pub fn run(agent: Option<Vec<AgentFile>>) -> io::Result<()> {
     let root = env::current_dir()?;
     if root.join(".project").exists() {
         // Checked before asking, so the user is not asked for nothing.
-        return Err(io::Error::new(
-            ErrorKind::AlreadyExists,
-            format!(
-                "{} already has a .project/; nothing changed",
-                root.display()
-            ),
-        ));
+        return Err(already_there(&root));
     }
     let agents = choose(&root, agent)?;
     let created = create(&root, &agents)?;
@@ -103,6 +97,17 @@ pub fn run(agent: Option<Vec<AgentFile>>) -> io::Result<()> {
     );
     report(&created);
     Ok(())
+}
+
+/// The error for a `root` that already has a `.project`.
+fn already_there(root: &Path) -> io::Error {
+    let root_name = root.display();
+    let message = if root.join(".project").is_file() {
+        format!("{root_name}: .project is a file, not a folder; move it away, then run it again")
+    } else {
+        format!("{root_name} already has a .project/; nothing changed")
+    };
+    io::Error::new(ErrorKind::AlreadyExists, message)
 }
 
 /// Prints what [`create`] did to each agent file, beyond creating it.
@@ -151,7 +156,7 @@ pub fn choose(root: &Path, agent: Option<Vec<AgentFile>>) -> io::Result<Vec<Agen
         .map(|f| *f == AgentFile::Agents || root.join(f.file()).is_file())
         .collect();
     let picked = dialoguer::MultiSelect::new()
-        .with_prompt("Agent files for the rigid block (Space selects, Enter confirms)")
+        .with_prompt("Agent files for the rigid block (Space selects, Enter confirms, Esc cancels)")
         .items(&items)
         .defaults(&defaults)
         .interact_opt()
@@ -170,13 +175,7 @@ pub fn choose(root: &Path, agent: Option<Vec<AgentFile>>) -> io::Result<Vec<Agen
 pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
     // `create_dir`, not `create_dir_all`: an existing `.project/` is an error, not reused.
     fs::create_dir(root.join(".project")).map_err(|e| match e.kind() {
-        ErrorKind::AlreadyExists => io::Error::new(
-            e.kind(),
-            format!(
-                "{} already has a .project/; nothing changed",
-                root.display()
-            ),
-        ),
+        ErrorKind::AlreadyExists => already_there(root),
         _ => e,
     })?;
     let mut created = Created {

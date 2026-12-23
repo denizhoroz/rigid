@@ -3,7 +3,7 @@
 | Thing | ID | Rules |
 |---|---|---|
 | Issue | `i-` and 4 random characters from `a-z0-9`, like `i-g3js` | Given by the CLI. Link by ID, never by path: the file moves between folders |
-| Note, form | The file name | Plain file name, `.md` optional, spaces around it trimmed (`"name .md"` is `name`). Not empty; no leading or trailing `.`; none of `/ \ : * ? " < > \| # [ ]`; not a name Windows reserves, like `con` or `nul`. Unique across `notes/` and `forms/`. Where the disk ignores letter case, as on Windows and macOS, `Login` finds `login`. A form cannot be named like an issue ID, such as `i-ab12` |
+| Note, form | The file name | Plain file name, `.md` optional, spaces around it trimmed (`"name .md"` is `name`). Not empty; no leading or trailing `.`; none of `/ \ : * ? " < > \| # [ ]`; not a name Windows reserves, like `con` or `nul`. Unique across `notes/` and `forms/`. Where the disk ignores letter case, as on Windows and macOS, `Login` finds `login`. A form cannot be named like an issue ID, such as `i-ab12`, in any letter case |
 | Phase | `1`, `2`... | Given by the CLI, never changes |
 | Feature | `<phase>.<n>`, like `2.1` | Given by the CLI, never changes |
 | Milestone | Its name | Unique after trimming spaces. Case counts: `MVP` and `mvp` are two milestones |

@@ -284,8 +284,11 @@ impl Map {
         if let Ok(line) = self.find_line(0..self.lines.len(), "**Current Phase:**") {
             out += &format!("{}\n", self.lines[line].replace("**", ""));
         }
-        out += "Milestones:\n";
-        for (_, ticked, name) in self.milestones() {
+        let milestones = self.milestones();
+        if !milestones.is_empty() {
+            out += "Milestones:\n";
+        }
+        for (_, ticked, name) in milestones {
             out += &format!("  [{}] {name}\n", if ticked { "x" } else { " " });
         }
         let features = self.features();

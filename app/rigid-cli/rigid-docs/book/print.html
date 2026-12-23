@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-d3a1e015.js";
+            window.path_to_searchindex_js = "searchindex-9e0a0947.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-300633a8.js"></script>
@@ -193,7 +193,7 @@ Version: 0.1.0
 </div>
 
 <p><strong>rigid</strong> is a command line tool that creates and manages a <code>.project/</code> folder: one place in a repository where a user and an AI agent keep the project’s spec, roadmap, issues, notes and open decisions as plain Markdown files.</p>
-<p>The <code>rig</code> CLI writes the structured parts (IDs, numbers, statuses, file moves), so files stay in a format that both people and agents can rely on. Free text such as descriptions, plans and comments stays editable by hand.</p>
+<p>The <code>rig</code> CLI writes the structured parts (IDs, numbers, statuses, file moves), so files stay in a format that both people and agents can rely on. Free text such as descriptions and plans stays editable by hand.</p>
 <ul>
 <li>One <a href="#the-workspace">workspace</a> that holds the spec, roadmap, issues, notes and forms</li>
 <li>A <a href="#the-map-command">roadmap</a> of milestones, phases and features in <code>ROADMAP.md</code></li>
@@ -247,8 +247,8 @@ rig map current 1
 <pre><code class="language-bash">rig map
 </code></pre>
 <h2 id="tracking-work"><a class="header" href="#tracking-work">Tracking work</a></h2>
-<p>Create an issue for the feature:</p>
-<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --label auth
+<p>Create an issue for the feature, which is number 1.1 in the overview:</p>
+<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --feature 1.1 --label auth
 </code></pre>
 <p>The CLI prints the new issue’s ID. The ID is random, so yours will be different:</p>
 <pre><code class="language-text">Created i-0gh6 in issues/backlog/
@@ -334,7 +334,7 @@ rig init --agent                 # no agent file
 <pre><code class="language-text">Created .project/ (12 files, 0 skipped)
 </code></pre>
 <h4 id="existing-workspaces"><a class="header" href="#existing-workspaces">Existing workspaces</a></h4>
-<p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed.</p>
+<p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed. It also stops if <code>.project</code> is a file.</p>
 <h4 id="existing-files"><a class="header" href="#existing-files">Existing files</a></h4>
 <p><code>init</code> never overwrites a file. The one exception is the rigid block in each chosen agent file: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed. For <code>AGENTS.md</code> (<code>CLAUDE.md</code> works the same):</p>
 <div class="table-wrapper">
@@ -451,7 +451,7 @@ rig docs workspace
 <p>The <code>map</code> command reads and changes <code>.project/ROADMAP.md</code>:</p>
 <pre><code class="language-bash">rig map
 </code></pre>
-<p><code>rig roadmap</code> is the same command. Each change rewrites only the lines it touches, so text written by hand stays.</p>
+<p><code>rig roadmap</code> is the same command. Each change rewrites only the lines it touches, so text written by hand stays. A file that mixes Windows and Unix line endings gets one kind.</p>
 <ul>
 <li><a href="#rig-map"><code>rig map</code></a> — Prints the overview.</li>
 <li><a href="#rig-map-current"><code>rig map current &lt;phase&gt;</code></a> — Sets <code>**Current Phase:**</code>.</li>
@@ -509,7 +509,7 @@ rig map phase set &lt;number&gt; [--name &lt;text&gt;] [--description &lt;text&g
 <h4 id="--depends"><a class="header" href="#--depends"><code>--depends</code></a></h4>
 <p>The number of the phase this one waits for.</p>
 <h4 id="--end-milestones"><a class="header" href="#--end-milestones"><code>--end-milestones</code></a></h4>
-<p>The milestones reached at the end of this phase. Takes one or more names.</p>
+<p>The milestones reached at the end of this phase. Takes every value that follows it, so put the phase name first.</p>
 <h2 id="rig-map-feature-add--set"><a class="header" href="#rig-map-feature-add--set">rig map feature add / set</a></h2>
 <p>The <code>feature add</code> subcommand adds a feature to a phase, and <code>feature set</code> changes one:</p>
 <pre><code class="language-bash">rig map feature add &lt;phase&gt; &lt;name&gt; [--description &lt;text&gt;] [--depends &lt;n.m&gt;] [--milestone &lt;name&gt;]
@@ -548,6 +548,9 @@ rig: Phase 1 cannot depend on Phase 3: Phase 3 already waits for Phase 1
 </li>
 <li>
 <p><code>--depends</code>, <code>--milestone</code> and <code>--end-milestones</code> cannot be cleared from the command line once set. Change them back to <code>None</code> in <code>ROADMAP.md</code> by hand.</p>
+</li>
+<li>
+<p>The status of a phase does not follow its features. Set it yourself: <code>rig map phase set &lt;number&gt; --status completed</code>.</p>
 </li>
 <li>
 <p>After every change, milestones are ticked or unticked: ticked when all their features are <code>Completed</code>, unticked when one is not. A milestone with no features is left as it is. A newly reached milestone is printed: <code>Milestone reached: MVP</code>. Unticking prints nothing.</p>
@@ -613,7 +616,7 @@ i-0gh6  backlog      feature  medium  Add login
 i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
 </code></pre>
 <p>The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
-<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. Commands that change an issue refuse such a file.</p>
+<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when <code>--type</code> or <code>--label</code> is given; <code>--status</code> still picks the folder. So is any other <code>.md</code> file in a status folder, like a <code>README.md</code>. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. A command that is given such an issue refuses it.</p>
 <h4 id="--status-2"><a class="header" href="#--status-2"><code>--status</code></a></h4>
 <p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
 <h4 id="--type-1"><a class="header" href="#--type-1"><code>--type</code></a></h4>
@@ -874,7 +877,7 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
 # These files still link to [[auth-flow]]:
 #   issues/todo/i-0gh6.md
 </code></pre>
-<p>It searches all three folders. After deleting, it lists every <code>.md</code> file in <code>.project/</code> that still links to the note (<code>[[name]]</code>, <code>[[name|text]]</code> or <code>[[name#heading]]</code>), so the links can be fixed. A file it cannot read is skipped with a warning. If the name exists in more than one folder, it refuses; delete one by hand.</p>
+<p>It searches all three folders. After deleting, it lists every <code>.md</code> file in <code>.project/</code> that still links to the note (<code>[[name]]</code>, <code>[[name|text]]</code> or <code>[[name#heading]]</code>, in any letter case), so the links can be fixed. A file it cannot read is skipped with a warning. If the name exists in more than one folder, it refuses; delete one by hand.</p>
 <p>The format of a note file is described in <a href="#note">Note</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-project-command"><a class="header" href="#the-project-command">The project command</a></h1>
@@ -913,9 +916,9 @@ PROJECT.md: changed since the last sync
 <p>Every <code>rig</code> command reports in the same way:</p>
 <ul>
 <li><strong>Success:</strong> one short line per change on stdout, exit code <code>0</code>.</li>
-<li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written.</li>
+<li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written. That includes values <code>rig</code> has to look up, like a feature that is not in the roadmap.</li>
 <li><strong>Warning:</strong> <code>rig: warning: &lt;message&gt;</code> on stderr. The command still did its work, so the exit code stays <code>0</code>. It names what was left out, like an issue file that <code>rig form delete</code> could not read.</li>
-<li><strong>Wrong usage</strong> (no command, unknown command, missing argument, bad value): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
+<li><strong>Wrong usage</strong> (no command, unknown command, missing argument, a value the flag does not take): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="format"><a class="header" href="#format">Format</a></h1>
@@ -1043,6 +1046,8 @@ duplicate_of: null
 </table>
 </div>
 <ul>
+<li>The file name is the issue’s ID. No command reads the <code>id:</code> line, so keep the two the same.</li>
+<li>An optional field with no value is <code>null</code>. If its line is missing, <code>rig issue set</code> adds it.</li>
 <li><code>blocked_by</code> and <code>labels</code> are one-line lists (<code>[a, b]</code>). A list written by hand over several lines works too; it becomes one line when a command changes it.</li>
 </ul>
 <h2 id="sections"><a class="header" href="#sections">Sections</a></h2>
@@ -1171,7 +1176,7 @@ One line on what the feature is.
 </thead>
 <tbody>
 <tr><td>Issue</td><td><code>i-</code> and 4 random characters from <code>a-z0-9</code>, like <code>i-g3js</code></td><td>Given by the CLI. Link by ID, never by path: the file moves between folders</td></tr>
-<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional, spaces around it trimmed (<code>"name .md"</code> is <code>name</code>). Not empty; no leading or trailing <code>.</code>; none of <code>/ \ : * ? " &lt; &gt; | # [ ]</code>; not a name Windows reserves, like <code>con</code> or <code>nul</code>. Unique across <code>notes/</code> and <code>forms/</code>. Where the disk ignores letter case, as on Windows and macOS, <code>Login</code> finds <code>login</code>. A form cannot be named like an issue ID, such as <code>i-ab12</code></td></tr>
+<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional, spaces around it trimmed (<code>"name .md"</code> is <code>name</code>). Not empty; no leading or trailing <code>.</code>; none of <code>/ \ : * ? " &lt; &gt; | # [ ]</code>; not a name Windows reserves, like <code>con</code> or <code>nul</code>. Unique across <code>notes/</code> and <code>forms/</code>. Where the disk ignores letter case, as on Windows and macOS, <code>Login</code> finds <code>login</code>. A form cannot be named like an issue ID, such as <code>i-ab12</code>, in any letter case</td></tr>
 <tr><td>Phase</td><td><code>1</code>, <code>2</code>…</td><td>Given by the CLI, never changes</td></tr>
 <tr><td>Feature</td><td><code>&lt;phase&gt;.&lt;n&gt;</code>, like <code>2.1</code></td><td>Given by the CLI, never changes</td></tr>
 <tr><td>Milestone</td><td>Its name</td><td>Unique after trimming spaces. Case counts: <code>MVP</code> and <code>mvp</code> are two milestones</td></tr>

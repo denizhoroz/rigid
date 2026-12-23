@@ -24,6 +24,7 @@ A prompt can hold several requests. Route each one on its own:
 | Work too big for one issue | Roadmap features, then issues in `backlog/`: `rig skill roadmap` |
 | A broad request, or one with several open decisions | A form: `rig skill forms` |
 | A link, file or pasted text to keep | A note: `rig skill notes` |
+| An approval, or something wrong with an issue in review | `rig skill issues-manage` |
 
 Ask in chat only when one narrow question is open and no issue has to wait for the answer. For anything more, create a form instead of listing questions in chat.
 
@@ -35,7 +36,8 @@ Say what changed, one line per change: `Updated spec/`, `i-a6f3 is in review`. A
 
 - Create, move and change issues, forms and the roadmap only through `rig`. The one exception is an issue's sections (Description, criteria, Plan, Review), which no command writes: edit those in the issue file.
 - `PROJECT.md` is where the project starts. Only the user writes it. The roadmap, the issues and the empty `spec/` files take shape from it.
-- `spec/` is the source of truth. If `PROJECT.md`, a note, form or issue conflicts with a rule in `spec/`, the rule wins until the user decides otherwise in a form. Where `spec/` has no rule, `PROJECT.md` still counts.
+- `spec/` is the source of truth. If `PROJECT.md`, a note, form or issue conflicts with a rule in `spec/`, the rule wins until the user decides otherwise. Where `spec/` has no rule, `PROJECT.md` still counts.
+- What the user decides in chat is decided: write it in `spec/`, and make no form for it. If `PROJECT.md` says something else, tell the user which line to change.
 - Never edit `.project/README.md` or `PROJECT.md`. Tell the user what to change in `PROJECT.md` instead.
 - When a decision only the user can make blocks you, ask in a form (`rig skill forms`) and add it to the issue's `blocked_by`.
 - Link to issues by ID (`i-a6f3`), to notes and forms with `[[file-name]]`, never by path.

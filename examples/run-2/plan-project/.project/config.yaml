@@ -1,0 +1,8 @@
+version: 0.0.1
+
+project:
+  name: "plan-project"
+
+agent_files:
+  - AGENTS.md
+project_synced: "d8d180169802e3e7"

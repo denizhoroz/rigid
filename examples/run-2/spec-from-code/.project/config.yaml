@@ -1,0 +1,8 @@
+version: 0.0.1
+
+project:
+  name: "spec-from-code"
+
+agent_files:
+  - AGENTS.md
+project_synced: "cc0a776cac67a209"

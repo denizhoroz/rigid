@@ -41,7 +41,7 @@ rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recomm
 Two rules keep the answers safe:
 
 - **Numbers never change while a question exists.** Removing question 3 leaves 1, 2, 4, so commands the agent planned with those numbers still hit the right question. `add` uses one past the highest number left, so if the last question was removed, its number can be given again.
-- **Answered questions are the user's decisions.** `edit` and `remove` refuse them, because an edit could leave the user's tick on a question they never saw. `--discard-answer` does it anyway and clears the answer; use it only when the user asks to reopen a decision.
+- **Answered questions are the user's decisions.** `edit` and `remove` refuse them, because an edit could leave the user's tick on a question they never saw. `--discard-answer` does it anyway and clears the answer; use it only when the user asks to reopen a decision, or when another answer made the question pointless.
 
 ## rig form new
 
@@ -78,7 +78,8 @@ rig form add login-method "Which login?" "Email" "GitHub" --recommended B
 ```
 
 - The question and each choice are one line, not empty; spaces around them are trimmed. A line break could add fake questions or ticked boxes, so it is refused.
-- It takes 2 to 25 choices. They get letters `A`, `B`, `C`...; `Other:` is added last. Repeated choices are not checked; give each choice once, and never `Other:` itself.
+- It takes 2 to 25 choices. They get letters `A`, `B`, `C`...; `Other:` is added last. Repeated choices are not checked; give each choice once, and never `Other:` itself. A choice cannot end in `[R]`, the mark `--recommended` adds.
+- A question or choice that starts with `-` looks like a flag. Put the flags first, then `--`: `rig form add auth --recommended A -- "Which?" -a -b`. In `edit`, write `--choices=-a --choices=-b`.
 - Questions are numbered one past the highest number in the form.
 
 #### `--recommended`
@@ -152,11 +153,11 @@ rig form set auth --completed yes
 - `yes`: the agent will add no more questions after the ones in the form now.
 - `no`: another round may follow. `rig form new` writes `no`.
 
-Set it to `yes` when adding what you know is the last round, and back to `no` if the answers open new questions. A form made before this field existed has no `completed:` line; `set` fails on it and `list` reads it as `no`.
+Set it to `yes` when adding what you know is the last round, and back to `no` if the answers open new questions. A form made before this field existed has no `completed:` line: `list` reads that as `no`, and `set` adds the line.
 
 ## Answering a form
 
-Answering is the user's part, done by hand in the form file: tick one box (`- [x]`), or write your answer after `Other:`.
+Answering is the user's part, done by hand in the form file: tick one box (`- [x]`), or write your answer after `Other:`, on the same line or below it.
 
 ## rig form list
 
@@ -171,12 +172,13 @@ login-method  waiting (0/1 answered)
 |---|---|
 | `answered, complete` | Every question is answered and `completed: yes`: the agent applies the answers and deletes the form |
 | `answered, more questions coming` | Every question is answered and `completed: no`: the agent adds the next round |
+| `answered (<problem>)` | Every question is answered, but the frontmatter is broken or `completed:` is not `yes` or `no`: fix it by hand |
 | `waiting (n/m answered)` | Some questions are not answered |
 | `empty` | No questions yet |
 
-A question is answered when it has a ticked box or text after `Other:`.
+A question is answered when it has a ticked box, or text after `Other:` or below it.
 
-Agents run this at the start of every session and handle answered forms first: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was `answered` becomes `waiting` again when the next round is added.
+Agents run this at the start of every session and handle answered forms before they build anything: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was `answered` becomes `waiting` again when the next round is added.
 
 ## rig form delete
 

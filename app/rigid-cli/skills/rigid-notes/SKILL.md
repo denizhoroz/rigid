@@ -11,7 +11,7 @@ A resource is written once and never edited. When the source changes, a newer ve
 
 ## 1. Check what exists
 
-- `rig note list --resources`. If a resource already has this source:
+- `rig note list --resources`, then search `notes/resources/` for the URL or file name, because the list does not show sources. If a resource already has this source:
   - Same content: use it. Do not collect it again.
   - The source changed since `retrieved_at`: replace it (step 6).
 - Read the whole source before you write anything: the page, every page of the PDF, the whole file.
@@ -33,11 +33,11 @@ rig note resource <name>
 | `title` | The source's own title |
 | `kind` | `research`, as set by the CLI. `reference` when it is documentation to look things up in: API docs, a standard, a manual |
 | `summary` | One sentence: what the source says that matters to this project. `rig note list` shows it |
-
-Keep the quotes around `title` and `summary`: a `:` in an unquoted value breaks the frontmatter.
 | `author` | `agent` |
 | `source` | The URL, the file name, or `"pasted"` |
 | `retrieved_at` | Now, in UTC. Get it from `date -u +%Y-%m-%dT%H:%M:%SZ`; never guess it |
+
+Put quotes around `title` and `summary`: a `:` in an unquoted value breaks the frontmatter.
 
 ## 4. Write the body
 
@@ -102,15 +102,3 @@ Conclusions drawn from resources go in a draft, not in the resource:
 1. `rig note draft <name>`, then fill `title`, `kind` (`guide`, `reference` or `note`), `summary` and `author: agent`.
 2. Link every resource it uses with `[[<name>]]` where the fact is used.
 3. When it is finished, `rig note promote <name>` moves it to `notes/permanent/`.
-
-## When done
-
-Tell the user, one line per resource: its name, its source, its summary, the assets it added, and where it is linked.
-
-## Do not
-
-- Edit a resource after you have written it, apart from replacing it as in step 6.
-- Write opinions, recommendations or decisions in a resource.
-- Collect a source you have not read in full.
-- Leave an asset in `notes/assets/` that no note links to.
-- Link to a resource by path. Use `[[<name>]]`.

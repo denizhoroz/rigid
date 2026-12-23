@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -210,7 +210,7 @@ rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recomm
 <p>Two rules keep the answers safe:</p>
 <ul>
 <li><strong>Numbers never change while a question exists.</strong> Removing question 3 leaves 1, 2, 4, so commands the agent planned with those numbers still hit the right question. <code>add</code> uses one past the highest number left, so if the last question was removed, its number can be given again.</li>
-<li><strong>Answered questions are the user’s decisions.</strong> <code>edit</code> and <code>remove</code> refuse them, because an edit could leave the user’s tick on a question they never saw. <code>--discard-answer</code> does it anyway and clears the answer; use it only when the user asks to reopen a decision.</li>
+<li><strong>Answered questions are the user’s decisions.</strong> <code>edit</code> and <code>remove</code> refuse them, because an edit could leave the user’s tick on a question they never saw. <code>--discard-answer</code> does it anyway and clears the answer; use it only when the user asks to reopen a decision, or when another answer made the question pointless.</li>
 </ul>
 <h2 id="rig-form-new"><a class="header" href="#rig-form-new">rig form new</a></h2>
 <p>The <code>new</code> subcommand creates a form. It is used by the agent; the user answers.</p>
@@ -233,7 +233,8 @@ rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recomm
 </code></pre>
 <ul>
 <li>The question and each choice are one line, not empty; spaces around them are trimmed. A line break could add fake questions or ticked boxes, so it is refused.</li>
-<li>It takes 2 to 25 choices. They get letters <code>A</code>, <code>B</code>, <code>C</code>…; <code>Other:</code> is added last.</li>
+<li>It takes 2 to 25 choices. They get letters <code>A</code>, <code>B</code>, <code>C</code>…; <code>Other:</code> is added last. Repeated choices are not checked; give each choice once, and never <code>Other:</code> itself. A choice cannot end in <code>[R]</code>, the mark <code>--recommended</code> adds.</li>
+<li>A question or choice that starts with <code>-</code> looks like a flag. Put the flags first, then <code>--</code>: <code>rig form add auth --recommended A -- "Which?" -a -b</code>. In <code>edit</code>, write <code>--choices=-a --choices=-b</code>.</li>
 <li>Questions are numbered one past the highest number in the form.</li>
 </ul>
 <h4 id="--recommended"><a class="header" href="#--recommended"><code>--recommended</code></a></h4>
@@ -281,9 +282,9 @@ rig form edit auth 1 --choices GitHub Google --recommended A --discard-answer
 <li><code>yes</code>: the agent will add no more questions after the ones in the form now.</li>
 <li><code>no</code>: another round may follow. <code>rig form new</code> writes <code>no</code>.</li>
 </ul>
-<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line; <code>set</code> fails on it and <code>list</code> reads it as <code>no</code>.</p>
+<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line: <code>list</code> reads that as <code>no</code>, and <code>set</code> adds the line.</p>
 <h2 id="answering-a-form"><a class="header" href="#answering-a-form">Answering a form</a></h2>
-<p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>.</p>
+<p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>, on the same line or below it.</p>
 <h2 id="rig-form-list"><a class="header" href="#rig-form-list">rig form list</a></h2>
 <p>The <code>list</code> subcommand lists forms and their status:</p>
 <pre><code class="language-text">$ rig form list
@@ -297,15 +298,16 @@ login-method  waiting (0/1 answered)
 <tbody>
 <tr><td><code>answered, complete</code></td><td>Every question is answered and <code>completed: yes</code>: the agent applies the answers and deletes the form</td></tr>
 <tr><td><code>answered, more questions coming</code></td><td>Every question is answered and <code>completed: no</code>: the agent adds the next round</td></tr>
+<tr><td><code>answered (&lt;problem&gt;)</code></td><td>Every question is answered, but the frontmatter is broken or <code>completed:</code> is not <code>yes</code> or <code>no</code>: fix it by hand</td></tr>
 <tr><td><code>waiting (n/m answered)</code></td><td>Some questions are not answered</td></tr>
 <tr><td><code>empty</code></td><td>No questions yet</td></tr>
 </tbody>
 </table>
 </div>
-<p>A question is answered when it has a ticked box or text after <code>Other:</code>.</p>
-<p>Agents run this at the start of every session and handle answered forms first: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was <code>answered</code> becomes <code>waiting</code> again when the next round is added.</p>
+<p>A question is answered when it has a ticked box, or text after <code>Other:</code> or below it.</p>
+<p>Agents run this at the start of every session and handle answered forms before they build anything: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was <code>answered</code> becomes <code>waiting</code> again when the next round is added.</p>
 <h2 id="rig-form-delete"><a class="header" href="#rig-form-delete">rig form delete</a></h2>
-<p>The <code>delete</code> subcommand deletes a form and removes its name from <code>blocked_by</code> in every issue:</p>
+<p>The <code>delete</code> subcommand deletes a form and removes its name from <code>blocked_by</code> in every open issue. An issue with broken frontmatter is skipped with a warning:</p>
 <pre><code class="language-bash">rig form delete login-method
 # Deleted forms/login-method.md
 # Unblocked issues/todo/i-0gh6.md

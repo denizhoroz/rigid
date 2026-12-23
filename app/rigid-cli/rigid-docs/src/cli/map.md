@@ -39,7 +39,7 @@ Phase 1: Core (Planned)
   1.2 Signup (Planned)
 ```
 
-A new `ROADMAP.md` has only the `# Status` and `# Phases` headings, so `rig map` prints only `Milestones:`. The first `rig map current` adds the `**Current Phase:**` line under `# Status`, and the first `rig map milestone add` adds `## Milestones` at the top of `# Phases`.
+A new `ROADMAP.md` has only the `# Status` and `# Phases` headings, so `rig map` prints `Map empty.` until there is a milestone or a phase. The first `rig map current` adds the `**Current Phase:**` line under `# Status`, and the first `rig map milestone add` adds `## Milestones` at the top of `# Phases`.
 
 ## rig map current
 
@@ -59,7 +59,7 @@ The `milestone add` subcommand adds a milestone:
 rig map milestone add "MVP"
 ```
 
-Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so `" MVP"` is the same milestone as `"MVP"`. `None` is refused: it means no milestone.
+Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so `" MVP"` is the same milestone as `"MVP"`. `None` is refused, in any letter case: it means no milestone.
 
 ## rig map phase add / set
 
@@ -74,6 +74,10 @@ rig map phase set <number> [--name <text>] [--description <text>] [--goal <text>
 
 The phase name. `set` only; `add` takes the name as an argument.
 
+#### `<number>`
+
+Write a phase as `2` or `Phase 2`, and a feature as `1.2` or `Feature 1.2`, here and in every other `rig map` command.
+
 #### `--description`
 
 One line on what the phase is.
@@ -81,6 +85,8 @@ One line on what the phase is.
 #### `--goal`
 
 One line on what the phase must achieve.
+
+Without `--description` or `--goal`, `add` writes the placeholders `Phase description` and `Phase goal`. Replace them later with `set`.
 
 #### `--status`
 
@@ -109,7 +115,7 @@ The feature name. `set` only.
 
 #### `--description`
 
-One line on what the feature is.
+One line on what the feature is. Without it, `add` writes the placeholder `Feature description`.
 
 #### `--status`
 

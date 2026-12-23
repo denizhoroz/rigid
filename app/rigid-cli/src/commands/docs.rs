@@ -58,6 +58,10 @@ const PAGES: &[(&str, &str)] = &[
         include_str!("../../rigid-docs/src/format/config.md"),
     ),
     (
+        "format/spec",
+        include_str!("../../rigid-docs/src/format/spec.md"),
+    ),
+    (
         "format/issue",
         include_str!("../../rigid-docs/src/format/issue.md"),
     ),
@@ -105,7 +109,13 @@ pub fn run(page: Option<&str>, book: bool) -> io::Result<()> {
         }
         return Ok(());
     };
-    let text = find(page)?.replace("\r\n", "\n");
+    // The version badge is HTML, which only the book can show.
+    let text = find(page)?
+        .replace("\r\n", "\n")
+        .split("\n\n")
+        .filter(|block| !block.starts_with("<style") && !block.starts_with("<div"))
+        .collect::<Vec<_>>()
+        .join("\n\n");
     let mut out = io::stdout().lock();
     write!(out, "{text}")?;
     if !text.ends_with('\n') {
@@ -169,8 +179,13 @@ fn title(text: &str) -> &str {
 
 /// Finds a page by its full name, or by its last part when only one page has it:
 /// `workspace` finds `guide/workspace`, but `form` matches both `cli/form` and `format/form`.
+/// Links work as the pages write them: `../cli/issue.md#rig-issue-new`, `format/index.html`.
 fn find(page: &str) -> io::Result<&'static str> {
-    let page = page.trim().trim_end_matches(".md");
+    let page = page.split('#').next().unwrap_or(page).trim();
+    let page = page.trim_start_matches("../").trim_end_matches(".md");
+    let page = page
+        .trim_end_matches("/README")
+        .trim_end_matches("/index.html");
     if let Some(&(_, text)) = PAGES.iter().find(|(name, _)| *name == page) {
         return Ok(text);
     }
@@ -258,5 +273,12 @@ mod tests {
         let both = find("form").unwrap_err().to_string();
         assert!(both.contains("cli/form, format/form"), "{both}");
         assert!(find("nope").is_err());
+        // Links as the pages write them.
+        for link in ["../cli/init.md", "../cli/issue.md#rig-issue-new"] {
+            assert!(find(link).is_ok(), "{link}");
+        }
+        for link in ["for_developers/index.html", "../format/README.md"] {
+            assert!(find(link).is_ok(), "{link}");
+        }
     }
 }

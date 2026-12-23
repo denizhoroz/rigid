@@ -23,23 +23,30 @@ pub fn run(command: FormCommand) -> io::Result<()> {
         } => create(&project, workspace::item_name(&name)?, &context, &author),
         FormCommand::List => list(&project),
         FormCommand::Set { name, completed } => {
-            let name = workspace::item_name(&name)?;
-            let path = form_path(&project, name)?;
+            let (name, path) = find(&project, &name)?;
             let value = if completed == YesNo::Yes { "yes" } else { "no" };
-            let text = workspace::set_field(&fs::read_to_string(&path)?, "completed", value)?;
-            fs::write(&path, text)?;
+            let text = fs::read_to_string(&path)?;
+            let updated = workspace::set_field(&text, "completed", value).or_else(|e| {
+                // A form made before the field existed: add the line below the first `---`.
+                let (start, rest) = text
+                    .split_once('\n')
+                    .filter(|(start, _)| start.trim_end() == "---")
+                    .ok_or(e)?;
+                let cr = &start[3..];
+                Ok::<_, io::Error>(format!("{start}\ncompleted: {value}{cr}\n{rest}"))
+            })?;
+            fs::write(&path, updated)?;
             println!("Set completed: {value} in forms/{name}.md");
             Ok(())
         }
-        FormCommand::Delete { name } => delete(&project, workspace::item_name(&name)?),
+        FormCommand::Delete { name } => delete(&project, &name),
         FormCommand::Add {
             name,
             question,
             choices,
             recommended,
         } => {
-            let name = workspace::item_name(&name)?;
-            let path = form_path(&project, name)?;
+            let (name, path) = find(&project, &name)?;
             let text = fs::read_to_string(&path)?;
             let number = questions(&text).iter().map(|q| q.number).max().unwrap_or(0) + 1;
             let block = templater::form_question(number, &question, &choices, &recommended)?;
@@ -65,10 +72,9 @@ pub fn run(command: FormCommand) -> io::Result<()> {
                     "--choices needs --recommended: the old letter may not fit the new choices",
                 ));
             }
-            let name = workspace::item_name(&name)?;
-            let path = form_path(&project, name)?;
+            let (name, path) = find(&project, &name)?;
             let text = fs::read_to_string(&path)?;
-            let found = settled(&text, name, number, discard_answer, "editing it")?;
+            let found = settled(&text, &name, number, discard_answer, "editing it")?;
             let block = &text[found.range.clone()];
             // Parts not given are read from the question as it is.
             let old = parse_question(block);
@@ -110,10 +116,9 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             number,
             discard_answer,
         } => {
-            let name = workspace::item_name(&name)?;
-            let path = form_path(&project, name)?;
+            let (name, path) = find(&project, &name)?;
             let text = fs::read_to_string(&path)?;
-            let found = settled(&text, name, number, discard_answer, "removing it")?;
+            let found = settled(&text, &name, number, discard_answer, "removing it")?;
             fs::write(&path, replace_section(&text, found.range, ""))?;
             println!("Removed question {number} from forms/{name}.md");
             Ok(())
@@ -245,17 +250,16 @@ fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result
     Ok(())
 }
 
-/// Returns the path of an existing form.
-fn form_path(project: &Path, name: &str) -> io::Result<PathBuf> {
+/// Finds an existing form, and returns its name on disk and its path.
+fn find(project: &Path, name: &str) -> io::Result<(String, PathBuf)> {
     let name = workspace::item_name(name)?;
-    let path = project.join("forms").join(format!("{name}.md"));
-    if !path.is_file() {
-        return Err(io::Error::new(
+    let path = workspace::find_md(&project.join("forms"), name)?.ok_or_else(|| {
+        io::Error::new(
             ErrorKind::NotFound,
             format!("no form named {name} in forms/"),
-        ));
-    }
-    Ok(path)
+        )
+    })?;
+    Ok((workspace::stem(&path), path))
 }
 
 /// One `## <number>. <question>` section of a form.
@@ -263,7 +267,7 @@ struct Question {
     number: usize,
     /// Where the section is in the file: its heading up to the next heading.
     range: Range<usize>,
-    /// The user ticked a box, or wrote their own text after `Other:`.
+    /// The user ticked a box, or wrote their own text after `Other:` or below it.
     answered: bool,
 }
 
@@ -285,18 +289,14 @@ fn questions(text: &str) -> Vec<Question> {
         let end = headings
             .get(index + 1)
             .map_or(text.len(), |&(next, _)| next);
-        let choices: Vec<&str> = text[start..end]
+        let section = &text[start..end];
+        let ticked = section
             .lines()
-            .filter(|line| line.starts_with("- ["))
-            .collect();
-        let ticked = choices
-            .iter()
             .any(|line| line.starts_with("- [x]") || line.starts_with("- [X]"));
-        // Only the last choice is `Other:`, so a choice whose text says "Other:" does not count.
-        let other = choices
-            .last()
-            .and_then(|line| line.split_once("Other:"))
-            .is_some_and(|(_, rest)| !rest.trim().is_empty());
+        // `Other:` is the last choice, so a choice whose text says "Other:" does not count.
+        let other = section
+            .rsplit_once("Other:")
+            .is_some_and(|(_, answer)| !answer.trim().is_empty());
         let answered = ticked || other;
         found.push(Question {
             number,
@@ -354,9 +354,10 @@ fn completed(text: &str) -> Result<bool, String> {
 
 /// Deletes the form, then removes it from `blocked_by` in every open issue.
 fn delete(project: &Path, name: &str) -> io::Result<()> {
-    fs::remove_file(form_path(project, name)?)?;
+    let (name, path) = find(project, name)?;
+    fs::remove_file(path)?;
     println!("Deleted forms/{name}.md");
-    unblock(project, name)
+    unblock(project, &name)
 }
 
 /// Removes `name`, a form or an issue ID, from `blocked_by` in every open issue. Completed and

@@ -24,30 +24,35 @@ any open stage → archived
 
 Stages, frontmatter and comments change only through `rig`. No command writes `## Plan`, `## Review` or the ticks on criteria: edit those in the issue file directly.
 
-`completed/` and `archived/` are a record: never change them.
+`completed/` and `archived/` are a record: never change them. Once an issue has left `backlog/`, do not rewrite its Description or criteria: comment with `rig issue comment <id> <text> --author agent`. The one exception is a review in which the user changes what they want (step 5).
 
 ## 1. backlog → todo
 
-Only when the user approves. If the user approves a whole roadmap feature, move all of its issues at once with `rig issue move --feature <n.m> todo`. Report any `Skipped <id>: <reason>` lines to the user.
+Only when the user approves.
+
+**Small fixes the user asked for directly** are approved already. Move each of their issues to `todo`, then take them through steps 2 to 4 one at a time, blockers first, without asking in between. Stop at `in-review/`: the user still reviews them.
+
+If the user approves a whole roadmap feature, move all of its issues at once with `rig issue move --feature <n.m> todo`. Report any `Skipped <id>: <reason>` lines to the user.
 
 ## 2. todo → in-progress
 
-Work on one issue at a time. If one is already in `in-progress/`, continue it from its first unticked Plan step.
+Build one issue at a time. If one is already in `in-progress/`, continue it from its first unticked Plan step. Small fixes the user asks for directly go first: build them, then report and stop. Return to the older issue only when the user asks.
 
-1. Pick the next issue from `rig issue list --status todo`:
-   - Its `blocked_by` is empty, or the issues in it are completed.
+1. Pick the next issue from `rig issue list --status todo`. It shows each issue's feature and blockers, the oldest issue first:
+   - Skip issues that are `blocked by` something still open, unless step 3 lets you start them.
    - Issues of the current roadmap phase (`rig map`) come first, then `high` priority before `medium` before `low`, then the oldest.
 2. Read only that issue, including `## Comments`.
 3. Clear blockers that are done. `--blocked-by` replaces the whole list, so give the ones that are left: `rig issue set <id> --blocked-by <remaining>`. If a blocker was archived, ask the user whether the issue still makes sense.
+   - The user approved the issue together with its blocker: do not wait for the blocker's review. Once it is in `in-review/`, take it out of `blocked_by`, comment `Built on <blocker id>, which is not approved yet`, and tell the user.
 4. `rig issue move <id> in-progress`. This fails while `blocked_by` is not empty.
 5. Write `## Plan`: `- [ ]` steps, each small enough to check, naming the files it touches. Read only the spec files the steps touch. If the issue has an `area`, read only that area's file in `spec/*/areas/`.
 6. If this is the first issue of its roadmap feature to start, set the feature, and its phase if needed, to `in-progress` (`rig skill roadmap`).
 
 ## 3. Working in in-progress
 
-- Tick each Plan step when it is done. Write notes indented under the step they belong to.
+- Tick each Plan step as soon as it is done, before you start the next one: a session that stops halfway is continued from the first unticked step. Write notes indented under the step they belong to.
 - Work that the issue did not ask for becomes a new issue in `backlog/` (`rig skill issues`). Do not widen this one.
-- A decision only the user can make: create a form (`rig skill forms`) and add it to this issue's `blocked_by`, keeping the blockers already there. Then stop and tell the user. Do not start another issue unless they say to.
+- A decision only the user can make: create a form (`rig skill forms`) and add it to this issue's `blocked_by`, keeping the blockers already there. Then stop and tell the user. Do not start another issue unless they say to, or it is another fix from the same request.
 - A fact you need is not a reason to stop. Find it.
 
 ## 4. in-progress → in-review
@@ -55,11 +60,11 @@ Work on one issue at a time. If one is already in `in-progress/`, continue it fr
 Only when every Plan step is ticked and every acceptance criterion (or `Done when` line) passes:
 
 1. Run each criterion's check. Tick it only after its check passes. If one fails, keep working.
-2. Fill `## Review`:
+2. Fill `## Review`. For a small fix one line each is enough, and nothing needs saying twice:
    - **Changes:** the files changed and how.
    - **How to verify:** the exact commands or steps the user can run.
    - **Decisions / deviations:** anything that differs from the Plan, and why.
-   - **Spec changes:** each `spec/` file changed, and why. Write `None` if there were none.
+   - **Spec changes:** each `spec/` file changed, and why. Write `None` if there were none: a fix that makes the code do what `spec/` or `PROJECT.md` already says changes no spec.
    - **Symptom / cause / fix:** bugs only. Quote the error exactly, so it can be found by search later.
 3. `rig issue move <id> in-review`, then tell the user it is ready for review and how to verify it.
 
@@ -72,10 +77,11 @@ The user reviews. Approve or reject only when the user asks.
   - If every issue of its roadmap feature that is not archived is now completed, set the feature to `completed` (`rig skill roadmap`).
 - **Reject:** `rig issue reject <id> --reason "<what is wrong, one line>"`. Then rework it:
   1. Read the `Rejected:` comment.
-  2. If the problem lies outside this issue's criteria, it becomes a new issue in `backlog/` (`rig skill issues`), or a comment on the issue that covers it. Tell the user, and fix here only what this issue's criteria cover.
+  2. If the user changed what they want, edit the criteria (`Expected` in a bug) to match. If it is a different problem, outside this issue's criteria, it becomes a new issue in `backlog/` (`rig skill issues`), or a comment on the issue that covers it. Tell the user, and fix here only what this issue's criteria cover.
   3. Add new Plan steps for the fix under the old ones. Don't delete the old steps.
   4. Untick every criterion. Run each check again, and tick it only when it passes.
-  5. Update `## Review` for the new state, and add the rejection and the fix under **Decisions / deviations**.
+  5. Update `## Review` for the new state, and add the rejection, the fix and any changed criteria under **Decisions / deviations**.
+  6. If a comment says another issue was `Built on` this one, run that issue's checks again too.
 
 ## 6. Archive
 
@@ -87,15 +93,3 @@ rig issue archive <id> --reason "duplicate" --duplicate-of <other-id>
 ```
 
 Then tell the user which open issues listed it in `blocked_by`. Each of them needs a new blocker, or nothing at all, and the user decides which.
-
-## When done
-
-Tell the user, one line per move: ID, title, from → to, and what is now unblocked or still blocking.
-
-## Do not
-
-- Move an issue out of `backlog/` or `in-review/`, or archive one, unless the user asks.
-- Have two issues in `in-progress/` at once.
-- Move an issue to `in-review/` with an unticked step or a criterion you did not check.
-- Rewrite an issue's Description or criteria once it has left `backlog/`. Comment with `rig issue comment <id> <text> --author agent` instead.
-- Move issue files by hand, or edit `completed/` and `archived/`.

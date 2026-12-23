@@ -5,7 +5,7 @@ description: Use when a decision only the user can make blocks work, when the us
 
 # Asking the user with forms
 
-A form is a set of multiple-choice questions in `forms/<name>.md`. The user answers when they have time, by ticking a box or writing after `Other:`. A form lives only until its answers are applied.
+A form is a set of multiple-choice questions in `forms/<name>.md`. The user answers when they have time, by ticking a box or writing after `Other:`. Only the user writes in the file; you change it through `rig form`. A form lives only until its answers are applied.
 
 Forms hold decisions, not facts. A fact you can find in the code, the spec, the notes or the web, you find yourself.
 
@@ -30,13 +30,14 @@ A new form has `completed: no`: more questions may follow.
 
 ## 3. Ask a round
 
-Add every question whose answer does not depend on another open question, all at once:
+Ask at most 5 questions a round, all at once. Pick the ones that change most what gets built, and only ones whose answer does not depend on another open question:
 
 ```bash
 rig form add <name> "<question>" "<choice>" "<choice>" --recommended <letter>
 ```
 
 - Most important first: the user may answer only the first few.
+- Pick a default yourself for every other open point, and let the last of the 5 questions cover them: `"Use these defaults: <default>; <default>?"` with the choices `"Yes"` and `"No, ask me each one"`.
 - One decision per question. "Which login, and where are sessions stored?" is two questions.
 - 2 to 5 choices, each one a real option. Each choice names its trade-off in a few words: `"Cookie: simple, same domain only"`. The form has no other place for reasons except the context.
 - Always recommend the choice you would pick, so the user can accept it with one tick.
@@ -47,7 +48,7 @@ Then say whether more will follow:
 - No question can follow this round, whatever the answers: `rig form set <name> --completed yes`.
 - Some answers may open new questions: leave it at `no`. The user then sees `more questions coming` once they answer.
 
-Tell the user: the form's name, how many questions wait, whether this is the last round, and what is blocked until they answer.
+Tell the user: the form's name, how many questions wait, whether this is the last round, and what is blocked until they answer. Do not build what the form decides until its answers are applied.
 
 ## 4. Next round
 
@@ -64,32 +65,22 @@ For the next round:
 1. Read the answers. An `Other:` answer you cannot act on without guessing becomes a new question that quotes it.
 2. Remove the questions the answers made pointless: `rig form remove <name> <n>`. If such a question is answered, add `--discard-answer`.
 3. Reword the questions the answers changed: `rig form edit <name> <n> --question <text>`, or `--choices <choice>... --recommended <letter>`.
-4. Add the questions the answers opened: `rig form add`.
+4. Add the questions the answers opened, again at most 5: `rig form add`.
 5. Set `--completed` again, as in step 3. If the form was `yes` and the answers or a reopened question opened new questions, set it to `no` before adding them.
 
-Never edit or remove an answered question, except in two cases, both with `--discard-answer`: the user asks to reopen it, or a reopened answer made it pointless. To reopen a question without changing it, run `rig form edit <name> <n> --recommended <its current letter> --discard-answer`.
+Never edit or remove an answered question, except in two cases, both with `--discard-answer`: the user asks to reopen it, or another answer made it pointless. To reopen a question without changing it, run `rig form edit <name> <n> --recommended <its current letter> --discard-answer`.
 
 An open question that `spec/` now settles is removed (`rig form remove`): `spec/` wins. If that leaves the form with no question, delete it.
 
-The form is done when no question is left to ask: every branch of the tree visited, every fact looked up, nothing assumed.
+The form is done when the answers are enough to plan the first version. A decision only later work needs is asked when that work is planned.
 
 ## 5. Apply and delete
 
 Only a form that is `answered, complete`:
 
 1. Write each decision where it belongs:
-   - What the product does, how it looks, how it is built: the matching file in `spec/`, even when it is empty. What the user sees and does goes in `behavior/BEHAVIOR.md`; a technology, service, storage or login method in `architecture/ARCHITECTURE.md`; how it looks in `design/DESIGN.md`. A rule for one area only goes in that folder's `areas/<area>.md`. Create no other file. Write it as a rule with a one-line reason, as `rig skill spec-write` step 4 describes.
+   - What the product does, how it looks, how it is built: the matching file in `spec/`, even when it is empty. What the user sees and does goes in `behavior/BEHAVIOR.md`; a technology, service, storage or login method in `architecture/ARCHITECTURE.md`; how it looks in `design/DESIGN.md`. A rule for one area only goes in that folder's `areas/<area>.md`. Create no other file. Write it as a rule that can be checked, with no form or issue IDs. Add `because ...` only when someone could otherwise undo the rule; never a `Reason:` line.
    - Phases, features and milestones: `rig map`.
    - An issue in `backlog/`: edit its sections. An issue past `backlog/`: `rig issue comment`.
+   - Existing code that the answer makes wrong: a `bug` issue in `backlog/` (`rig skill issues`). The answer decides the rule, not the work, so ask the user to approve the issue.
 2. `rig form delete <name>`. This also removes the form from every issue's `blocked_by`.
-3. Tell the user, one line per decision: what was decided and where it was written.
-
-## Do not
-
-- Ask for a fact you can look up.
-- Ask a question in the same round as the question it depends on.
-- Put two decisions in one question, or recommend `Other`.
-- Set `--completed yes` while an answer could still open a question.
-- Change the form file by hand. Only the user writes in it, to answer.
-- Build what a form decides before its answers are applied.
-- Delete a form before its answers are written down.

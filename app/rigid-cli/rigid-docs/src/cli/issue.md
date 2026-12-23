@@ -22,12 +22,13 @@ in-review → in-progress   (review failed: rig issue reject)
 any open state → archived  (rig issue archive)
 ```
 
-- `rig issue move` allows only the moves above. Other moves fail and print the allowed path. A move to `completed` always fails: only `rig issue approve` ends a review.
+- `rig issue move` allows only the steps from `backlog` to `in-review`. Other moves fail and print the allowed path. Only `rig issue approve` and `rig issue reject` end a review.
 - Moving to `in-progress` fails while `blocked_by` is not empty. The error marks blockers that are already completed or archived, and says how to clear them.
 - A form in `blocked_by` is removed when the form is deleted. An issue in `blocked_by` is removed when `rig issue approve` completes it. An archived one stays; clear it with `rig issue set <id> --blocked-by`.
+- No command moves an issue back from `todo` to `backlog`. Leave it in `todo/`, or archive it.
 - `completed` and `archived` issues are a record: `set`, `comment` and `archive` refuse to change them, and deleting a form or approving a blocker leaves them as they are.
 - An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.
-- By convention issues leave `backlog/` and `in-review/` only when the user moves them or asks the agent to (see `.project/README.md`). The CLI does not check who runs it.
+- By convention issues leave `backlog/` and `in-review/` only when the user moves them or asks the agent to. Asking the agent for a small fix counts: it creates the issue and builds it up to `in-review/` (see `rig skill issues-manage`). The CLI does not check who runs it.
 
 ## rig issue new
 
@@ -37,6 +38,8 @@ The `new` subcommand creates an issue in `backlog/`. The CLI picks the ID and pr
 rig issue new "Add login" --type feature --author agent --priority high --label auth ui
 # Created i-0gh6 in issues/backlog/
 ```
+
+Put the title first: `--label` and `--blocked-by` take every value that follows them.
 
 #### `--type`
 
@@ -52,7 +55,7 @@ Required. A GitHub username, or `agent`.
 
 #### `--area`
 
-The product area, like `auth`. It matches the file names in `spec/*/areas/`.
+The product area, like `auth`. If `spec/*/areas/` has a file for the area, use its name. The CLI does not check it.
 
 #### `--parent`
 
@@ -64,7 +67,7 @@ The roadmap feature the issue belongs to, like `1.2`. It must exist in `ROADMAP.
 
 #### `--blocked-by`
 
-The issue IDs and form names that block this issue. Each must exist.
+The issue IDs and form names that block this issue. Each must exist, and a completed or archived issue is refused: it has nothing left to wait for.
 
 #### `--label`
 
@@ -77,11 +80,12 @@ The `list` subcommand lists issues:
 ```text
 $ rig issue list
 i-0gh6  backlog      feature  medium  Add login
+i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
 ```
 
-The columns are ID, status, type, priority and title.
+The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.
 
-A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. Broken means invalid YAML, a `---` that is never closed, or a `type` or `priority` no command would write. Commands that change an issue also refuse a file without frontmatter. A file with no frontmatter at all is listed with empty columns. Commands that change an issue refuse one with broken frontmatter.
+A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a `---` that is never closed, a byte order mark (BOM) at the start of the file, or a `type` or `priority` that is missing or that no command would write. Commands that change an issue refuse such a file.
 
 #### `--status`
 
@@ -103,16 +107,16 @@ The `set` subcommand changes the fields of an issue:
 rig issue set i-0gh6 --priority high --label auth backend
 rig issue set i-0gh6 --blocked-by login-method i-a6f3
 rig issue set i-0gh6 --label          # clears the labels
-rig issue set i-0gh6 --area ""        # clears the area
+rig issue set i-0gh6 --area=          # clears the area
 ```
 
 It takes `--title`, `--priority`, and the same `--area`, `--parent`, `--feature`, `--blocked-by` and `--label` flags as [`new`](#rig-issue-new). At least one flag is needed.
 
 - List flags (`--blocked-by`, `--label`) replace the whole list. Given with no values, they clear it.
-- `--area ""`, `--parent ""` and `--feature ""` clear the field.
+- `--area=`, `--parent=` and `--feature=`, with nothing after the `=`, clear the field.
 - An issue cannot be its own parent or block itself, and no loop is allowed: `B` cannot get `A` as parent when `A` already has `B` above it, and `B` cannot be blocked by `A` when `A` already waits for `B`.
 - Repeated labels and blockers are written once.
-- Only the changed frontmatter values are rewritten; `# comments` on those lines and the body stay.
+- Only the changed frontmatter values are rewritten; `# comments` on those lines and the body stay. When a list written as `- item` lines is replaced, comments on the item lines go with it.
 
 ## rig issue move
 
@@ -179,7 +183,7 @@ The `comment` subcommand adds a comment to an issue:
 rig issue comment i-0gh6 "Use the GitHub flow from the form." --author agent
 ```
 
-The comment is appended to the end of the file, under `## Comments`:
+The comment is appended to the end of the file, under `## Comments`. Keep that section the last one; if the file has none, it is added:
 
 ```markdown
 ### agent · 2026-12-15T10:15:00Z

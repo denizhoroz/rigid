@@ -52,7 +52,8 @@ pub fn check_feature(project: &Path, number: (usize, usize)) -> io::Result<()> {
 
 impl Map {
     fn read(path: &Path) -> io::Result<Map> {
-        let text = fs::read_to_string(path)?;
+        let text = fs::read_to_string(path)
+            .map_err(|e| io::Error::new(e.kind(), format!("cannot read ROADMAP.md: {e}")))?;
         Ok(Map {
             lines: lines_of(&text),
             newline: if text.contains("\r\n") { "\r\n" } else { "\n" },
@@ -79,7 +80,7 @@ impl Map {
             } => {
                 // Trimmed, as names are when read back, so " MVP" cannot duplicate "MVP".
                 let name = one_line(&name, "milestone name")?;
-                if name == "None" {
+                if name.eq_ignore_ascii_case("None") {
                     return Err(invalid(
                         "`None` means no milestone in ROADMAP.md; pick another name",
                     ));
@@ -277,6 +278,9 @@ impl Map {
 
     /// Current phase, milestones, then each phase with its features and status.
     fn overview(&self) -> String {
+        if self.milestones().is_empty() && self.phases().is_empty() {
+            return "Map empty.\n".into();
+        }
         let mut out = String::new();
         if let Ok(line) = self.find_line(0..self.lines.len(), "**Current Phase:**") {
             out += &format!("{}\n", self.lines[line].replace("**", ""));
@@ -410,9 +414,13 @@ impl Map {
         for name in names {
             let name = name.trim();
             if !known.iter().any(|(_, _, m)| m == name) {
-                return Err(invalid(format!(
-                    "no milestone named {name:?}; add it with `rig map milestone add`"
-                )));
+                return Err(invalid(if name.eq_ignore_ascii_case("None") {
+                    "`None` means no milestone: leave the flag out, or clear the line in \
+                     ROADMAP.md by hand"
+                        .into()
+                } else {
+                    format!("no milestone named {name:?}; add it with `rig map milestone add`")
+                }));
             }
             if !list.contains(&name) {
                 list.push(name);

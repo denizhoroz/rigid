@@ -209,6 +209,11 @@ pub fn form_question(
         .iter()
         .map(|choice| crate::workspace::one_line("choice", choice))
         .collect::<io::Result<Vec<&str>>>()?;
+    if choices.iter().any(|choice| choice.ends_with("[R]")) {
+        return Err(crate::workspace::invalid(
+            "a choice cannot end in [R]; --recommended adds that mark",
+        ));
+    }
     let recommended = recommended.to_ascii_uppercase();
     let letters = &LETTERS[..choices.len()];
     if recommended.len() != 1 || !letters.contains(recommended.as_str()) {

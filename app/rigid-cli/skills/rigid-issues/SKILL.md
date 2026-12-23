@@ -7,13 +7,15 @@ description: Use when about to run `rig issue new`, or when splitting a roadmap 
 
 An issue is a prompt for a future session that knows nothing of this one. It says what to build and why, and how to check it is done. How to build it is written later, in `## Plan`, when the issue starts.
 
-New issues go to `backlog/`. The user approves them by moving them to `todo/`. Do not move them yourself unless the user asks.
+New issues go to `backlog/`, where the user approves them. A direct request for small fixes is that approval: create one issue per fix, then build them all as `rig skill issues-manage` step 1 describes. A fix is small when it fits one issue.
+
+Everything else stays in `backlog/` until the user approves it: issues split from the roadmap or a large request, and problems you found yourself.
 
 ## 1. Read first
 
 - `rig issue list`, then `rig issue list --status archived` and `--status completed`. If an issue already covers the request, comment on it with `rig issue comment` instead of creating one.
 - For a roadmap phase or feature, read it in `rig map`. Read only the spec files the work touches.
-- Find the project's verify commands (test, lint, build) in `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one. If there are none yet, ask the user in a form which commands to use (`rig skill forms`) and write the answer into `spec/architecture/CONVENTIONS.md`. Until then, end each criterion with a step the user can take. Once the answer is written, rewrite the criteria of the issues in `backlog/` to name the commands; comment on issues past it.
+- Find the project's verify commands (test, lint, build) in `PROJECT.md`, `AGENTS.md`, `spec/architecture/CONVENTIONS.md` or the build file. Never invent one. If there are none yet, suggest them to the user in chat, not in a form: no issue has to wait for the answer. Write the answer into `spec/architecture/CONVENTIONS.md`. Until then, end each criterion with a step the user can take. Such criteria stay as they are once the commands are known.
 
 ## 2. Choose the type
 
@@ -34,8 +36,9 @@ New issues go to `backlog/`. The user approves them by moving them to `todo/`. D
 ## 4. Settle what is unknown
 
 - Facts you can find (code, spec, notes): find them. Do not ask.
-- Decisions only the user can make: create a form with `rig form new <name> --context <text> --author agent` and put its name in the issue's `blocked_by`. Do not guess, and do not leave the decision out.
-- Never add scope the user did not ask for. Never drop a rule the user set.
+- Decisions only the user can make: create a form with `rig form new <name> --context <text> --author agent` and put its name in the issue's `blocked_by`. Do not guess, and do not leave the decision out. Block only the issues the answer changes, so that at least one can start now.
+- Never add scope the user did not ask for. A problem you notice on the way is not added scope: create its own issue in `backlog/` and name it in your report.
+- Never drop a rule the user set.
 
 ## 5. Create, blockers first
 
@@ -46,7 +49,7 @@ rig issue new "<title>" --type feature --author agent --priority medium --area <
 ```
 
 - `--area`: the spec area the issue touches, if the spec has areas.
-- `--feature <n.m>`: the roadmap feature the issue belongs to.
+- `--feature <n.m>`: the roadmap feature the issue belongs to. A bug belongs to the feature it breaks, unless that feature is already `Completed`.
 - `--parent <id>`: when splitting an existing issue, its slices name it as parent.
 - `--blocked-by`: issues that must be completed first, and open forms. When a roadmap feature `Depends on` another, its issues are blocked by the issues of that feature they need.
 - `--priority`: `high`, `medium` (default) or `low`.
@@ -59,7 +62,7 @@ Then fill the sections of each new file in `issues/backlog/`. No command writes 
 
 **Description:** what the user can do once it is built, and why. For a roadmap feature, link it with `--feature <n.m>` so `rig issue move --feature` can move its issues together. Work outside every feature, like a chore found in review, gets no `--feature`.
 
-**Acceptance criteria / Done when:** 2 to 5 lines, each `- [ ]`.
+**Acceptance criteria / Done when:** 2 to 5 lines, each `- [ ]`. A small fix can have one.
 
 - Each one passes or fails on its own. Two people checking it must reach the same answer.
 - Cover failure paths, not only the happy path.
@@ -74,15 +77,6 @@ Then fill the sections of each new file in `issues/backlog/`. No command writes 
 
 **Bug sections:** `What happened` quotes the error exactly, so it can be found by search. `Steps to reproduce` starts from a clean state. `Expected` ends with the command that proves the fix.
 
-**Out of scope:** what a reader might expect in this issue but belongs elsewhere. Name the issue that covers it, if one exists.
+**Out of scope:** what a reader might expect in this issue but belongs elsewhere. Name the issue that covers it, if one exists. Write `None` when there is nothing to name.
 
-## Do not
-
-- Write code file paths, function names or code in an issue. Files move and get renamed; the `## Plan` holds them. Links to `spec/` files are fine, and so are names the user types or sees: a command, a data file they open.
-- Write how to build it. That is the Plan's job, written when the issue starts.
-- Rewrite an issue that has left `backlog/`. Add a comment with `rig issue comment` instead.
-- Create one issue for several unrelated changes.
-
-## When done
-
-Tell the user, one line per issue: ID, title, type, and what blocks it. Remind them the issues are in `backlog/` until they move them to `todo/`.
+**Leave out** code file paths, function names and code: files move and get renamed, and the `## Plan` holds them. Links to `spec/` files are fine, and so are names the user types or sees: a command, a data file they open.

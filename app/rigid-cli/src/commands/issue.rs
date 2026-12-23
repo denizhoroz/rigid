@@ -34,22 +34,21 @@ struct Meta {
     blocked_by: Vec<String>,
     feature: Option<String>,
     parent: Option<String>,
+    created_at: Option<String>,
 }
 
-/// Reads an issue's frontmatter, failing with the problem when it is missing or broken, the
-/// same problems `rig issue list` shows.
+/// Reads an issue's frontmatter, failing with the problem when it is missing or broken.
 fn read_meta(id: &str, path: &Path) -> io::Result<Meta> {
-    let text = fs::read_to_string(path)?;
-    let meta = if text.starts_with("---") {
-        workspace::frontmatter::<Meta>(&text)
-    } else {
-        Err("the file does not start with `---` frontmatter".to_string())
-    };
-    meta.and_then(|meta| match bad_value(&meta) {
-        Some(problem) => Err(problem),
-        None => Ok(meta),
-    })
-    .map_err(|e| invalid(format!("{id} has bad frontmatter: {e}")))
+    parse_meta(&fs::read_to_string(path)?)
+        .map_err(|e| invalid(format!("{id} has bad frontmatter: {e}")))
+}
+
+fn parse_meta(text: &str) -> Result<Meta, String> {
+    let meta: Meta = workspace::frontmatter(text)?;
+    if !text.starts_with("---") {
+        return Err("the file does not start with `---` frontmatter".into());
+    }
+    bad_value(&meta).map_or(Ok(meta), Err)
 }
 
 /// Runs one `rig issue` subcommand.
@@ -185,7 +184,8 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
     Ok(())
 }
 
-/// Prints one line per issue: ID, status, type, priority and title.
+/// Prints one line per issue: ID, status, type, priority, title, and then its roadmap feature
+/// and blockers. The oldest issue of each status comes first.
 fn list(
     project: &Path,
     status: Option<IssueStatus>,
@@ -199,42 +199,45 @@ fn list(
     };
     let mut rows = Vec::new();
     for status in statuses {
+        let mut found = Vec::new();
         for path in workspace::md_files(&project.join("issues").join(name(status)))? {
             let meta = fs::read_to_string(&path)
                 .map_err(|e| format!("(cannot read: {e})"))
-                .and_then(|text| {
-                    workspace::frontmatter::<Meta>(&text)
-                        .map_err(|e| format!("(bad frontmatter: {e})"))
-                });
-            let row = match meta {
-                Ok(meta) if bad_value(&meta).is_some() => {
-                    format!(
-                        "(bad frontmatter: {})",
-                        bad_value(&meta).unwrap_or_default()
-                    )
-                }
+                .and_then(|text| parse_meta(&text).map_err(|e| format!("(bad frontmatter: {e})")));
+            let (created_at, row) = match meta {
                 Ok(meta) => {
                     if kind.is_some() && meta.kind != kind
                         || label.as_ref().is_some_and(|l| !meta.labels.contains(l))
                     {
                         continue;
                     }
-                    format!(
+                    let mut row = format!(
                         "{:<7}  {:<6}  {}",
                         meta.kind.unwrap_or_default(),
                         meta.priority.unwrap_or_default(),
                         meta.title.unwrap_or_default()
-                    )
+                    );
+                    let mut notes = Vec::new();
+                    if let Some(feature) = meta.feature {
+                        notes.push(format!("feature {feature}"));
+                    }
+                    if !meta.blocked_by.is_empty() {
+                        notes.push(format!("blocked by {}", meta.blocked_by.join(", ")));
+                    }
+                    if !notes.is_empty() {
+                        row += &format!("  [{}]", notes.join("; "));
+                    }
+                    (meta.created_at, row)
                 }
                 // A broken file is shown even when filtering, so it is not missed.
-                Err(problem) => problem,
+                Err(problem) => (None, problem),
             };
-            rows.push(format!(
-                "{}  {:<11}  {row}",
-                workspace::stem(&path),
-                name(status)
-            ));
+            let row = format!("{}  {:<11}  {row}", workspace::stem(&path), name(status));
+            found.push((created_at, row));
         }
+        // The times are all UTC in one format, so they sort as text.
+        found.sort();
+        rows.extend(found.into_iter().map(|(_, row)| row));
     }
     if rows.is_empty() {
         println!("No issues.");
@@ -255,7 +258,7 @@ fn move_issue(project: &Path, id: &str, to: IssueStatus) -> io::Result<()> {
     }
     let allowed = matches!(
         (from, to),
-        (Backlog, Todo) | (Todo, InProgress) | (InProgress, InReview) | (InReview, InProgress)
+        (Backlog, Todo) | (Todo, InProgress) | (InProgress, InReview)
     );
     if !allowed {
         return Err(invalid(format!(
@@ -316,15 +319,7 @@ fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io:
                 continue;
             }
             matched += 1;
-            // Moving a whole feature must not undo reviews.
-            let result = if from == IssueStatus::InReview {
-                Err(invalid(format!(
-                    "{id} waits for review; only `rig issue reject` sends it back"
-                )))
-            } else {
-                move_issue(project, &id, to)
-            };
-            match result {
+            match move_issue(project, &id, to) {
                 Ok(()) => moved += 1,
                 Err(e) => println!("Skipped {id}: {e}"),
             }
@@ -406,7 +401,14 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
                 if blocker == id {
                     return Err(invalid("an issue cannot block itself"));
                 }
-                find(project, blocker)?;
+                if let (status @ (IssueStatus::Completed | IssueStatus::Archived), _) =
+                    find(project, blocker)?
+                {
+                    return Err(invalid(format!(
+                        "{blocker} is {}, so it cannot block {id}; leave it out",
+                        name(status)
+                    )));
+                }
                 if reaches(project, blocker, id, |meta| meta.blocked_by) {
                     return Err(invalid(format!(
                         "{id} cannot be blocked by {blocker}: {blocker} already waits for {id}"
@@ -415,13 +417,13 @@ fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io
                 items.push(self::blocker(blocker.clone()));
             } else {
                 let form = workspace::item_name(blocker)?;
-                if !project.join("forms").join(format!("{form}.md")).is_file() {
-                    return Err(io::Error::new(
+                let path = workspace::find_md(&project.join("forms"), form)?.ok_or_else(|| {
+                    io::Error::new(
                         ErrorKind::NotFound,
                         format!("no issue or form named {blocker}"),
-                    ));
-                }
-                items.push(self::blocker(form.to_string()));
+                    )
+                })?;
+                items.push(self::blocker(workspace::stem(&path)));
             }
         }
         dedupe(&mut items);
@@ -518,10 +520,12 @@ fn reaches(project: &Path, from: &str, target: &str, next: fn(Meta) -> Vec<Strin
 /// The problem with a `type` or `priority` value no command would write, if any.
 fn bad_value(meta: &Meta) -> Option<String> {
     let check = |field: &str, value: &Option<String>, allowed: &[&str]| {
-        value
-            .as_deref()
-            .filter(|v| !allowed.contains(v))
-            .map(|v| format!("{field}: {v} is not one of {}", allowed.join(", ")))
+        let problem = match value.as_deref() {
+            Some(v) if allowed.contains(&v) => return None,
+            Some(v) => format!("{v} is not"),
+            None => "is missing; give".into(),
+        };
+        Some(format!("{field}: {problem} one of {}", allowed.join(", ")))
     };
     check("type", &meta.kind, &["task", "bug", "feature"])
         .or_else(|| check("priority", &meta.priority, &["high", "medium", "low"]))
@@ -552,10 +556,18 @@ fn new_id(project: &Path) -> String {
     }
 }
 
-/// Appends a comment, `### <author> · <time>` and the text, after the last section.
+/// Appends a comment, `### <author> · <time>` and the text, at the end of the file, where
+/// `## Comments` is the last section. The heading is added if the file has none.
+// shortcut: a section written by hand below `## Comments` gets the comment instead. A `## ` line
+// can also be part of an older comment, so inserting above it could cut that comment in two.
 fn with_comment(text: &str, author: &str, comment: &str) -> String {
+    let heading = if text.lines().any(|line| line.trim_end() == "## Comments") {
+        ""
+    } else {
+        "\n\n## Comments"
+    };
     let added = format!(
-        "\n\n### {author} · {}\n\n{}\n",
+        "{heading}\n\n### {author} · {}\n\n{}\n",
         templater::now_utc(),
         comment.trim().replace("\r\n", "\n")
     );

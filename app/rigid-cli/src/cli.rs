@@ -89,6 +89,7 @@ pub enum MapCommand {
     /// Set **Current Phase:** to a phase.
     Current {
         /// Phase number.
+        #[arg(value_parser = phase_number)]
         phase: usize,
     },
     /// Work with milestones.
@@ -130,7 +131,7 @@ pub enum PhaseCommand {
         #[arg(long)]
         goal: Option<String>,
         /// Number of the phase this one waits for.
-        #[arg(long)]
+        #[arg(long, value_parser = phase_number)]
         depends: Option<usize>,
         /// Milestones reached at the end of this phase.
         #[arg(long, num_args = 1..)]
@@ -139,6 +140,7 @@ pub enum PhaseCommand {
     /// Change a phase. Only the fields given change.
     Set {
         /// Phase number.
+        #[arg(value_parser = phase_number)]
         number: usize,
         /// New phase name.
         #[arg(long)]
@@ -152,7 +154,7 @@ pub enum PhaseCommand {
         #[arg(long)]
         status: Option<Status>,
         /// Number of the phase this one waits for.
-        #[arg(long)]
+        #[arg(long, value_parser = phase_number)]
         depends: Option<usize>,
         /// Milestones reached at the end of this phase.
         #[arg(long, num_args = 1..)]
@@ -165,6 +167,7 @@ pub enum FeatureCommand {
     /// Add a feature with the next free number in a phase. It starts as Planned.
     Add {
         /// Number of the phase it belongs to.
+        #[arg(value_parser = phase_number)]
         phase: usize,
         /// Feature name.
         name: String,
@@ -219,9 +222,25 @@ impl Status {
     }
 }
 
-/// Parses a feature number like `1.2` into (phase, feature).
+/// Parses a phase number: `2`, or `Phase 2` as ROADMAP.md writes it.
+fn phase_number(text: &str) -> Result<usize, String> {
+    without_word(text, "Phase ")
+        .parse()
+        .map_err(|_| format!("{text:?} is not a phase number like 2"))
+}
+
+/// Drops `word` from the start of `text`, in any letter case.
+fn without_word<'a>(text: &'a str, word: &str) -> &'a str {
+    match text.split_at_checked(word.len()) {
+        Some((start, rest)) if start.eq_ignore_ascii_case(word) => rest,
+        _ => text,
+    }
+}
+
+/// Parses a feature number, `1.2` or `Feature 1.2`, into (phase, feature).
 pub fn feature_number(text: &str) -> Result<(usize, usize), String> {
-    text.split_once('.')
+    without_word(text, "Feature ")
+        .split_once('.')
         .and_then(|(phase, feature)| Some((phase.parse().ok()?, feature.parse().ok()?)))
         .ok_or_else(|| format!("{text:?} is not a feature number like 1.2"))
 }
@@ -284,8 +303,8 @@ pub enum IssueCommand {
         fields: IssueFields,
     },
     /// Move an issue one step: backlog, todo, in-progress, in-review. Only
-    /// `rig issue approve` moves it on to completed.
-    /// A failed review goes from in-review back to in-progress.
+    /// `rig issue approve` moves it on to completed, and only `rig issue reject` sends it
+    /// back to in-progress.
     #[command(allow_missing_positional = true)]
     #[command(group(clap::ArgGroup::new("which").required(true).args(["id", "feature"])))]
     Move {
@@ -336,13 +355,13 @@ pub enum IssueCommand {
 /// Fields that `rig issue new` and `rig issue set` both take.
 #[derive(Args)]
 pub struct IssueFields {
-    /// Product area, like auth. An empty value clears it.
+    /// Product area, like auth. `--area=` clears it.
     #[arg(long)]
     pub area: Option<String>,
-    /// Parent issue ID. An empty value clears it.
+    /// Parent issue ID. `--parent=` clears it.
     #[arg(long)]
     pub parent: Option<String>,
-    /// Roadmap feature number, like 1.2. An empty value clears it.
+    /// Roadmap feature number, like 1.2. `--feature=` clears it.
     #[arg(long)]
     pub feature: Option<String>,
     /// Issue IDs and form names that block it. No values clears the list.

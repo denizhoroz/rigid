@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,18 +178,21 @@
 <p>The <code>new</code> command creates a folder and a workspace inside it:</p>
 <pre><code class="language-bash">rig new &lt;name&gt; [path]
 </code></pre>
-<p>It creates the folder <code>&lt;name&gt;</code> inside <code>[path]</code>, then the workspace inside it, the same way <a href="init.html"><code>rig init</code></a> does.</p>
-<p><code>&lt;name&gt;</code> is one folder name. <code>a/b</code>, <code>.</code> and <code>..</code> are refused; pass the parent as <code>[path]</code> instead.</p>
+<p>It creates the folder <code>&lt;name&gt;</code> inside <code>[path]</code>, then the workspace inside it, the same way <a href="init.html"><code>rig init</code></a> does. It asks for the agent files, or takes <code>--agent</code>, as <code>init</code> does; the question comes before anything is created.</p>
+<p><code>&lt;name&gt;</code> is one folder name. <code>a/b</code>, <code>.</code> and <code>..</code> are refused; pass the parent as <code>[path]</code> instead. Names no platform can use are refused too: empty names, <code>: * ? " &lt; &gt; |</code>, a leading or trailing space, a trailing <code>.</code>, and names Windows reserves, like <code>con</code>.</p>
 <h4 id="specify-a-directory"><a class="header" href="#specify-a-directory">Specify a directory</a></h4>
 <p>By default the folder is created in the current folder. Pass a path as the second argument to create it somewhere else. Missing parent folders in the path are created.</p>
 <pre><code class="language-bash">rig new my-app                # ./my-app
 rig new my-app ~/code         # ~/code/my-app
 </code></pre>
+<p>Windows PowerShell 5.1 does not expand <code>~</code> here and would create a folder named <code>~</code>. Write <code>$HOME/code</code> there.</p>
+<p>Put <code>&lt;name&gt;</code> and <code>[path]</code> before <code>--agent</code>, which takes every value that follows it.</p>
 <h4 id="existing-folders"><a class="header" href="#existing-folders">Existing folders</a></h4>
 <p>If <code>&lt;path&gt;/&lt;name&gt;</code> already exists, <code>new</code> stops:</p>
 <ul>
 <li>For a folder without a workspace, it prints <code>&lt;path&gt; already exists; run `rig init` inside it instead</code>.</li>
 <li>For a folder that already has one, it prints <code>&lt;path&gt; already exists and has a .project/</code>.</li>
+<li>For a file, it prints <code>&lt;path&gt; already exists as a file</code>.</li>
 </ul>
 
                     </main>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,9 +175,9 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="the-workspace"><a class="header" href="#the-workspace">The workspace</a></h1>
-<p>A workspace is the <code>.project/</code> folder that <a href="../cli/init.html"><code>rig init</code></a> creates, plus an <code>AGENTS.md</code> file next to it. Every file and folder is always created, even when empty:</p>
+<p>A workspace is the <code>.project/</code> folder that <a href="../cli/init.html"><code>rig init</code></a> creates, plus the agent files you chose next to it (<code>AGENTS.md</code>, <code>CLAUDE.md</code>). Every file and folder is always created, even when empty:</p>
 <pre><code class="language-text">&lt;project&gt;/
-|- AGENTS.md                      # tells agents to run `rig skill` at the start of every session
+|- AGENTS.md, CLAUDE.md           # tell agents to run `rig skill` at the start of every session
 |- .project/
 |-- config.yaml                   # workspace settings
 |-- README.md                     # index of .project/: what each file is for, when to read it
@@ -194,12 +194,12 @@
 |-- forms/                        # decisions waiting for the user
 </code></pre>
 <p><code>.project/README.md</code> inside each workspace explains every file in detail: who maintains it, when to read it and when to change it.</p>
-<p>The formats of <code>config.yaml</code>, issues, notes, forms and <code>ROADMAP.md</code> are described in the <a href="../format/index.html">Format</a> chapter.</p>
+<p>The formats of <code>config.yaml</code>, <code>spec/</code>, issues, notes, forms and <code>ROADMAP.md</code> are described in the <a href="../format/index.html">Format</a> chapter.</p>
 <h2 id="how-commands-find-the-workspace"><a class="header" href="#how-commands-find-the-workspace">How commands find the workspace</a></h2>
-<p>Every command except <code>init</code> and <code>new</code> looks for <code>.project/</code> in the current folder, then in each parent folder, the way git finds <code>.git/</code>. So you can run <code>rig</code> from any subfolder of the project.</p>
+<p>Every command except <code>init</code>, <code>new</code>, <code>skill</code> and <code>docs</code> looks for <code>.project/</code> in the current folder, then in each parent folder, the way git finds <code>.git/</code>. So you can run <code>rig</code> from any subfolder of the project.</p>
 <ul>
 <li>If no <code>.project/</code> is found, the command fails with <code>no .project/ found here or in any parent folder; run `rig init` first</code>.</li>
-<li>If <code>.project/</code> has no <code>config.yaml</code>, it fails with <code>&lt;path&gt; is broken: no config.yaml found</code>.</li>
+<li>If <code>.project/</code> has no <code>config.yaml</code>, it fails with <code>&lt;path&gt; is broken: no config.yaml found</code>. Restore the file, or write it by hand as <a href="../format/config.html">config.yaml</a> shows.</li>
 </ul>
 
                     </main>

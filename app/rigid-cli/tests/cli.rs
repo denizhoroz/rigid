@@ -601,6 +601,8 @@ fn map_fills_a_new_empty_roadmap() {
         "{text}"
     );
 
+    assert_eq!(ok(rig(&dir, &["map"])), "Map empty.\n");
+
     // No milestones yet: a phase needs none, and the first milestone adds the heading.
     ok(rig(&dir, &["map", "phase", "add", "Core"]));
     ok(rig(&dir, &["map", "milestone", "add", "MVP"]));
@@ -745,7 +747,7 @@ fn issue_lifecycle_new_set_move_comment_archive() {
     let listed = ok(rig(&dir, &["issue", "list", "--label", "auth"]));
     assert_eq!(
         listed.trim(),
-        format!("{a}  backlog      bug      medium  Login: page")
+        format!("{a}  backlog      bug      medium  Login: page  [blocked by provider]")
     );
 
     // Blocked issues do not start; deleting the form unblocks them.
@@ -774,8 +776,7 @@ fn issue_lifecycle_new_set_move_comment_archive() {
             "deniz",
         ],
     ));
-    ok(rig(&dir, &["issue", "move", &a, "in-progress"]));
-    let text = fs::read_to_string(issues.join(format!("in-progress/{a}.md"))).unwrap();
+    let text = fs::read_to_string(issues.join(format!("in-review/{a}.md"))).unwrap();
     assert!(
         text.contains("\n### deniz · ") && text.ends_with("\n\nFails on mobile.\n"),
         "{text}"
@@ -1217,6 +1218,16 @@ fn form_edit_rejects_bad_input() {
     assert!(failed(rig(&dir, &["form", "remove", "f", "1"])).contains("is answered"));
     ok(rig(&dir, &["form", "remove", "f", "1", "--discard-answer"]));
     assert!(ok(rig(&dir, &["form", "list"])).contains("f  empty"));
+
+    // So does one written on the lines below it.
+    let add = ["form", "add", "f", "Q", "yes", "no", "--recommended", "A"];
+    ok(rig(&dir, &add));
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, format!("{text}\n  my own\n")).unwrap();
+    assert!(ok(rig(&dir, &["form", "list"])).contains("f  answered"));
+    let edit = ["form", "edit", "f", "1", "--question", "New"];
+    assert!(failed(rig(&dir, &edit)).contains("is answered"));
+    assert!(fs::read_to_string(&path).unwrap().contains("my own"));
 }
 
 #[test]
@@ -1311,6 +1322,9 @@ fn issue_approve_and_reject_take_only_in_review_issues() {
         ok(rig(&dir, &["issue", "move", &id, step]));
     }
 
+    // Only `reject` sends it back, because it records why.
+    let back = failed(rig(&dir, &["issue", "move", &id, "in-progress"]));
+    assert!(back.contains("rig issue reject"), "{back}");
     for reason in [" ", "two\nlines"] {
         let bad = failed(rig(&dir, &["issue", "reject", &id, "--reason", reason]));
         assert!(bad.contains("reason must be one non-empty line"), "{bad}");
@@ -1573,21 +1587,26 @@ fn issues_report_broken_files_and_refuse_loops_and_repeats() {
     let err = failed(rig(&dir, &["issue", "set", &b, "--parent", &a]));
     assert!(err.contains("is already above"), "{err}");
 
-    // A finished blocker is named, with how to clear it.
+    // Approving clears the issue from blocked_by, and it cannot become a blocker again.
     for step in ["todo", "in-progress", "in-review"] {
         ok(rig(&dir, &["issue", "move", &b, step]));
     }
-    // Approving clears the issue from blocked_by; one set by hand later is named.
     let approved = ok(rig(&dir, &["issue", "approve", &b]));
     assert!(
         approved.contains(&format!("Unblocked issues/backlog/{a}.md")),
         "{approved}"
     );
-    ok(rig(&dir, &["issue", "set", &a, "--blocked-by", &b]));
+    let err = failed(rig(&dir, &["issue", "set", &a, "--blocked-by", &b]));
+    assert!(err.contains(&format!("{b} is completed")), "{err}");
+
+    // Archiving does not clear it, so a finished blocker is named, with how to clear it.
+    let dropped = new("C");
+    ok(rig(&dir, &["issue", "set", &a, "--blocked-by", &dropped]));
+    ok(rig(&dir, &["issue", "archive", &dropped, "--reason", "r"]));
     ok(rig(&dir, &["issue", "move", &a, "todo"]));
     let err = failed(rig(&dir, &["issue", "move", &a, "in-progress"]));
     assert!(
-        err.contains("(completed)") && err.contains("--blocked-by"),
+        err.contains("(archived)") && err.contains("--blocked-by"),
         "{err}"
     );
 
@@ -1823,4 +1842,199 @@ fn lists_stop_quietly_when_the_reader_closes_the_pipe() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+}
+
+#[test]
+fn init_that_cannot_write_an_agent_file_can_be_run_again() {
+    let dir = fresh_dir("init-utf16");
+    let agents = dir.join("AGENTS.md");
+    // `>` in Windows PowerShell 5.1 writes UTF-16.
+    fs::write(&agents, b"\xff\xfe#\0 \0M\0").unwrap();
+    let err = failed(rig(&dir, &["init"]));
+    assert!(err.contains("AGENTS.md") && err.contains("UTF-8"), "{err}");
+    assert!(!dir.join(".project").exists(), "nothing is left behind");
+
+    fs::write(&agents, "# Mine\n").unwrap();
+    ok(rig(&dir, &["init"]));
+    let text = fs::read_to_string(&agents).unwrap();
+    assert!(
+        text.starts_with("# Mine\n") && text.contains("rigid:start"),
+        "{text}"
+    );
+}
+
+#[test]
+fn names_in_another_letter_case_mean_the_file_on_disk() {
+    let dir = fresh_dir("name-case");
+    ok(rig(&dir, &["init"]));
+    let form = ["form", "new", "login", "--context", "c", "--author", "a"];
+    ok(rig(&dir, &form));
+    if !dir.join(".project/forms/LOGIN.md").is_file() {
+        return; // This disk tells `login` and `LOGIN` apart, so they are two names.
+    }
+    let id = new_task(&dir, &["--blocked-by", "Login", "login", "LOGIN"]);
+    let issue = dir.join(format!(".project/issues/backlog/{id}.md"));
+    let text = fs::read_to_string(&issue).unwrap();
+    assert!(text.contains("blocked_by: [\"login\"]\n"), "{text}");
+    let deleted = ok(rig(&dir, &["form", "delete", "LOGIN"]));
+    assert!(deleted.contains("Deleted forms/login.md"), "{deleted}");
+    let text = fs::read_to_string(&issue).unwrap();
+    assert!(text.contains("blocked_by: []\n"), "{text}");
+
+    let notes = dir.join(".project/notes");
+    ok(rig(&dir, &["note", "draft", "auth-flow"]));
+    fs::write(notes.join("drafts/other.md"), "See [[auth-flow]].\n").unwrap();
+    ok(rig(&dir, &["note", "promote", "AUTH-FLOW"]));
+    let deleted = ok(rig(&dir, &["note", "delete", "Auth-Flow"]));
+    assert!(
+        deleted.contains("Deleted notes/permanent/auth-flow.md")
+            && deleted.contains("notes/drafts/other.md"),
+        "{deleted}"
+    );
+}
+
+#[test]
+fn docs_pages_print_without_the_html_of_the_book() {
+    let page = ok(rig(&fresh_dir("docs-html"), &["docs", "introduction"]));
+    assert!(page.starts_with("# Introduction\n\n**rigid** is"), "{page}");
+}
+
+#[test]
+fn issue_list_shows_what_picking_the_next_issue_needs() {
+    let dir = workspace_with_roadmap("issue-list-next");
+    let form = ["form", "new", "login", "--context", "c", "--author", "a"];
+    ok(rig(&dir, &form));
+    let new = new_task(&dir, &["--feature", "1.1", "--blocked-by", "login"]);
+    let old = new_task(&dir, &[]);
+    let path = dir.join(format!(".project/issues/backlog/{old}.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    let (before, after) = text.split_once("created_at: 20").unwrap();
+    fs::write(&path, format!("{before}created_at: 19{after}")).unwrap();
+
+    let list = ok(rig(&dir, &["issue", "list"]));
+    let lines: Vec<&str> = list.lines().collect();
+    assert!(lines[0].starts_with(&old), "oldest first: {list}");
+    assert!(
+        lines[1].starts_with(&new) && lines[1].ends_with("  [feature 1.1; blocked by login]"),
+        "{list}"
+    );
+}
+
+#[test]
+fn issue_list_names_the_problem_of_every_file_it_cannot_use() {
+    let dir = fresh_dir("issue-list-broken");
+    ok(rig(&dir, &["init"]));
+    let good = "---\ntitle: x\ntype: task\npriority: low\n---\n";
+    for (id, text, problem) in [
+        ("i-aaaa", "no frontmatter\n", "does not start with"),
+        ("i-bbbb", &format!("\u{feff}{good}"), "byte order mark"),
+        (
+            "i-cccc",
+            &good.replace("type: task\n", ""),
+            "type: is missing",
+        ),
+    ] {
+        fs::write(dir.join(format!(".project/issues/todo/{id}.md")), text).unwrap();
+        // Shown even when filtering, so it is not missed.
+        let list = ok(rig(&dir, &["issue", "list", "--type", "bug"]));
+        let line = list.lines().find(|line| line.starts_with(id));
+        assert!(line.is_some_and(|l| l.contains(problem)), "{id}: {list}");
+        let err = failed(rig(&dir, &["issue", "set", id, "--priority", "high"]));
+        assert!(err.contains(problem), "{id}: {err}");
+    }
+}
+
+#[test]
+fn a_comment_brings_back_a_missing_comments_heading() {
+    let dir = fresh_dir("comment-heading");
+    ok(rig(&dir, &["init"]));
+    let id = new_task(&dir, &[]);
+    let path = dir.join(format!(".project/issues/backlog/{id}.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    let (kept, _) = text.split_once("## Comments").unwrap();
+    fs::write(&path, kept).unwrap();
+    for comment in ["one", "two"] {
+        ok(rig(
+            &dir,
+            &["issue", "comment", &id, comment, "--author", "a"],
+        ));
+    }
+    let text = fs::read_to_string(&path).unwrap();
+    assert_eq!(text.matches("## Comments\n\n### a").count(), 1, "{text}");
+    assert_eq!(text.matches("## Comments").count(), 1, "{text}");
+}
+
+#[test]
+fn roadmap_numbers_can_be_given_as_the_file_writes_them() {
+    let dir = workspace_with_roadmap("map-numbers");
+    ok(rig(&dir, &["map", "current", "Phase 1"]));
+    ok(rig(
+        &dir,
+        &["map", "phase", "add", "P", "--depends", "phase 1"],
+    ));
+    let args = [
+        "map",
+        "feature",
+        "add",
+        "2",
+        "F",
+        "--depends",
+        "Feature 1.1",
+    ];
+    ok(rig(&dir, &args));
+    let text = fs::read_to_string(dir.join(".project/ROADMAP.md")).unwrap();
+    assert!(text.contains("**Depends on:** Phase 1\n"), "{text}");
+    assert!(text.contains("**Depends on:** Feature 1.1\n"), "{text}");
+    let bad = rig(&dir, &["map", "current", "x"]);
+    let stderr = String::from_utf8_lossy(&bad.stderr);
+    assert!(stderr.contains("not a phase number like 2"), "{stderr}");
+}
+
+#[test]
+fn errors_name_what_is_wrong_and_what_to_do() {
+    let dir = workspace_with_roadmap("clear-errors");
+    let form = ["form", "new", "f", "--context", "c", "--author", "a"];
+    ok(rig(&dir, &form));
+    fs::write(dir.join("afile"), "").unwrap();
+    for (args, error) in [
+        (&["new", ""][..], "it is empty"),
+        (&["new", "a:b"], "it contains ':'"),
+        (&["new", "a/b"], "pass the parent folder as [path]"),
+        (&["new", "x", "afile/sub"], "cannot create afile"),
+        (&["map", "milestone", "add", "none"], "means no milestone"),
+        (
+            &["map", "feature", "set", "1.1", "--milestone", "None"],
+            "means no milestone",
+        ),
+        (
+            &["form", "add", "f", "Q", "a [R]", "b", "--recommended", "B"],
+            "cannot end in [R]",
+        ),
+    ] {
+        let stderr = failed(rig(&dir, args));
+        assert!(stderr.contains(error), "{args:?}: {stderr}");
+    }
+    fs::remove_file(dir.join(".project/ROADMAP.md")).unwrap();
+    let stderr = failed(rig(&dir, &["map"]));
+    assert!(stderr.contains("cannot read ROADMAP.md"), "{stderr}");
+    fs::remove_file(dir.join(".project/config.yaml")).unwrap();
+    let stderr = failed(rig(&dir, &["map"]));
+    assert!(stderr.contains("rig docs format/config"), "{stderr}");
+}
+
+#[test]
+fn form_set_adds_a_missing_completed_line() {
+    let dir = fresh_dir("form-old");
+    ok(rig(&dir, &["init"]));
+    let path = dir.join(".project/forms/old.md");
+    let question = "## 1. Q\r\n\r\n- [x] **A.** a [R]\r\n- [ ] **B.** Other:\r\n";
+    fs::write(
+        &path,
+        format!("---\r\ntitle: \"Old\"\r\n---\r\n\r\n{question}"),
+    )
+    .unwrap();
+    ok(rig(&dir, &["form", "set", "old", "--completed", "yes"]));
+    assert!(ok(rig(&dir, &["form", "list"])).contains("answered, complete"));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(!text.replace("\r\n", "").contains('\n'), "{text:?}");
 }

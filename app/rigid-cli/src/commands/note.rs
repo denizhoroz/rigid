@@ -2,7 +2,7 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, ErrorKind, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Deserialize;
 
@@ -103,16 +103,17 @@ fn create(project: &Path, name: &str, folder: &str) -> io::Result<()> {
 /// Moves `notes/drafts/<name>.md` to `notes/permanent/`, never over an existing file.
 fn promote(project: &Path, name: &str) -> io::Result<()> {
     let notes = project.join("notes");
-    let from = notes.join("drafts").join(format!("{name}.md"));
-    let to = notes.join("permanent").join(format!("{name}.md"));
-    if !from.is_file() {
-        let message = if to.is_file() {
+    let permanent = notes.join("permanent");
+    let Some(from) = workspace::find_md(&notes.join("drafts"), name)? else {
+        let message = if permanent.join(format!("{name}.md")).is_file() {
             format!("{name} is already in notes/permanent/")
         } else {
             format!("no draft named {name} in notes/drafts/")
         };
         return Err(io::Error::new(ErrorKind::NotFound, message));
-    }
+    };
+    let name = workspace::stem(&from);
+    let to = permanent.join(format!("{name}.md"));
     workspace::frontmatter::<Meta>(&fs::read_to_string(&from)?).map_err(|e| {
         io::Error::new(
             ErrorKind::InvalidData,
@@ -128,7 +129,7 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
         ));
     }
     // Git does not keep empty folders, so a fresh clone may not have it.
-    fs::create_dir_all(notes.join("permanent"))?;
+    fs::create_dir_all(permanent)?;
     fs::rename(&from, &to)?;
     println!("Promoted {name} to notes/permanent/");
     Ok(())
@@ -136,16 +137,13 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
 
 /// Deletes the note, then prints every file under `.project/` that still links to it.
 fn delete(project: &Path, name: &str) -> io::Result<()> {
-    let found: Vec<PathBuf> = NOTE_FOLDERS
-        .iter()
-        .map(|folder| {
-            project
-                .join("notes")
-                .join(folder)
-                .join(format!("{name}.md"))
-        })
-        .filter(|path| path.is_file())
-        .collect();
+    let mut found = Vec::new();
+    for folder in NOTE_FOLDERS {
+        found.extend(workspace::find_md(
+            &project.join("notes").join(folder),
+            name,
+        )?);
+    }
     let path = match found.as_slice() {
         [] => {
             return Err(io::Error::new(
@@ -165,12 +163,13 @@ fn delete(project: &Path, name: &str) -> io::Result<()> {
             )));
         }
     };
+    let name = workspace::stem(path);
     fs::remove_file(path)?;
     println!("Deleted {}", workspace::relative_path(project, path));
 
     let mut linking = Vec::new();
     for file in workspace::md_files_deep(project)? {
-        if fs::read_to_string(&file).is_ok_and(|text| links_to(&text, name)) {
+        if fs::read_to_string(&file).is_ok_and(|text| links_to(&text, &name)) {
             linking.push(workspace::relative_path(project, &file));
         }
     }

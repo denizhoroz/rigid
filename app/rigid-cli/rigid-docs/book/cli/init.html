@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -175,17 +175,36 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="the-init-command"><a class="header" href="#the-init-command">The init command</a></h1>
-<p>The <code>init</code> command creates the <a href="../guide/workspace.html">workspace</a> in the current folder:</p>
+<p>The <code>init</code> command creates the <a href="../guide/workspace.html">workspace</a> in the current folder. Inside a folder that is already part of a workspace, it creates a second, nested one; run it at the project root:</p>
 <pre><code class="language-bash">rig init
 </code></pre>
 <p><code>rig here</code> is the same command.</p>
+<h4 id="agent-files"><a class="header" href="#agent-files">Agent files</a></h4>
+<p><code>init</code> puts the rigid block, which tells agents to run <code>rig skill</code>, into the agent files you choose:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>File</th><th>Read by</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AGENTS.md</code></td><td>Codex, Cursor, Zed and most other agents</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Claude Code</td></tr>
+</tbody>
+</table>
+</div>
+<p>In a terminal, <code>init</code> asks first. Space selects a file, Enter confirms, Esc cancels and creates nothing. <code>AGENTS.md</code> starts selected, and so does <code>CLAUDE.md</code> if the folder already has one.</p>
+<p><code>--agent</code> skips the question:</p>
+<pre><code class="language-bash">rig init --agent agents claude   # both files
+rig init --agent                 # no agent file
+</code></pre>
+<p>Without <code>--agent</code> and without a terminal, as when an agent or a script runs it, <code>init</code> writes <code>AGENTS.md</code> only. The chosen files are listed in <code>agent_files</code> in <a href="../format/config.html"><code>config.yaml</code></a>.</p>
 <p>The project name in <code>config.yaml</code> is the folder’s name. When it is done, <code>init</code> prints what it created:</p>
 <pre><code class="language-text">Created .project/ (12 files, 0 skipped)
 </code></pre>
 <h4 id="existing-workspaces"><a class="header" href="#existing-workspaces">Existing workspaces</a></h4>
 <p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed.</p>
 <h4 id="existing-files"><a class="header" href="#existing-files">Existing files</a></h4>
-<p><code>init</code> never overwrites a file. The one exception is the rigid block in <code>AGENTS.md</code>: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed:</p>
+<p><code>init</code> never overwrites a file. The one exception is the rigid block in each chosen agent file: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed. For <code>AGENTS.md</code> (<code>CLAUDE.md</code> works the same):</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -201,6 +220,7 @@
 </table>
 </div>
 <p>The file’s line endings (<code>\n</code> or <code>\r\n</code>) are kept.</p>
+<p>The file must be UTF-8 text and not read-only. If it cannot be read or written, <code>init</code> names it and creates no <code>.project/</code>. <code>&gt;</code> in Windows PowerShell 5.1 writes UTF-16: save such a file as UTF-8, then run <code>init</code> again.</p>
 
                     </main>
 

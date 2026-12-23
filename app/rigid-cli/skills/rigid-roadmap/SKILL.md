@@ -15,7 +15,7 @@ The roadmap is the plan above the issues. It says what gets built, in which orde
 
 The CLI picks every number, and numbers never change. So `Depends on` lines and the `feature` field of issues stay valid when names change.
 
-Change the roadmap only through `rig map`.
+Change the roadmap only through `rig map`. Editing `ROADMAP.md` by hand is for the user.
 
 ## 1. Read first
 
@@ -28,8 +28,8 @@ Change the roadmap only through `rig map`.
 The roadmap is mostly the user's decisions: scope, order and what counts as done.
 
 - What `PROJECT.md`, `spec/` or the user already said, you use. Do not ask again.
-- Scope, order or a milestone nobody decided: ask with a form (`rig skill forms`). Do not guess, and do not leave it out.
-- Never add a phase, feature or milestone that `PROJECT.md`, a form or the user's request does not ask for. If the plan has a gap, ask about it.
+- Scope or order nobody decided: ask with a form (`rig skill forms`). Do not guess, and do not leave it out. A missing milestone is not a gap: leave it out.
+- Never add a phase, feature or milestone that `PROJECT.md`, a form or the user's request does not ask for. If the plan has a gap, ask about it. Never reorder phases the user set.
 
 ## 3. Write good parts
 
@@ -43,7 +43,7 @@ The roadmap is mostly the user's decisions: scope, order and what counts as done
 - If it can't be described in one line, split it into two features.
 - `--milestone`: the milestone it counts toward, if one was decided. With none decided, leave it out; never add one to fill this field.
 
-**Names, descriptions, goals:** one line each, say what the thing does, and no file paths or code. These lines are read by people deciding what comes next.
+**Names, descriptions, goals:** one line each, say what the thing does, and no issue IDs, file paths or code. These lines are read by people deciding what comes next.
 
 ## 4. Create, in dependency order
 
@@ -85,11 +85,4 @@ Status is `planned`, `in-progress` or `completed`. The CLI does not update it fr
 
 ## When done
 
-Run `rig map` and tell the user, one line per change: what was added or changed, and its number. Then name the next feature that is ready to split into issues.
-
-## Do not
-
-- Edit `ROADMAP.md` by hand.
-- Mark a feature or phase `completed` while one of its issues is still open.
-- Put issue IDs, file paths or how to build something in the roadmap. That belongs in issues.
-- Plan phases that `PROJECT.md`, a form or the user's request does not ask for, or reorder ones the user set.
+Name the next feature that is ready to split into issues.

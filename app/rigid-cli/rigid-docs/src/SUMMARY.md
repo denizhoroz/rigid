@@ -23,6 +23,7 @@
     - [Output and exit codes](cli/output.md)
 - [Format](format/README.md)
     - [config.yaml](format/config.md)
+    - [Spec](format/spec.md)
     - [Issue](format/issue.md)
     - [Note](format/note.md)
     - [Form](format/form.md)

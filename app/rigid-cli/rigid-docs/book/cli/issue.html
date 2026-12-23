@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,17 +195,20 @@ in-review → in-progress   (review failed: rig issue reject)
 any open state → archived  (rig issue archive)
 </code></pre>
 <ul>
-<li><code>rig issue move</code> allows only the moves above. Other moves fail and print the allowed path.</li>
-<li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty.</li>
-<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> stays there after that issue is completed or archived; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
-<li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them.</li>
-<li>By convention issues leave <code>backlog/</code> and <code>in-review/</code> only when the user moves them or asks the agent to (see <code>.project/README.md</code>). The CLI does not check who runs it.</li>
+<li><code>rig issue move</code> allows only the steps from <code>backlog</code> to <code>in-review</code>. Other moves fail and print the allowed path. Only <code>rig issue approve</code> and <code>rig issue reject</code> end a review.</li>
+<li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty. The error marks blockers that are already completed or archived, and says how to clear them.</li>
+<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> is removed when <code>rig issue approve</code> completes it. An archived one stays; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
+<li>No command moves an issue back from <code>todo</code> to <code>backlog</code>. Leave it in <code>todo/</code>, or archive it.</li>
+<li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them, and deleting a form or approving a blocker leaves them as they are.</li>
+<li>An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.</li>
+<li>By convention issues leave <code>backlog/</code> and <code>in-review/</code> only when the user moves them or asks the agent to. Asking the agent for a small fix counts: it creates the issue and builds it up to <code>in-review/</code> (see <code>rig skill issues-manage</code>). The CLI does not check who runs it.</li>
 </ul>
 <h2 id="rig-issue-new"><a class="header" href="#rig-issue-new">rig issue new</a></h2>
 <p>The <code>new</code> subcommand creates an issue in <code>backlog/</code>. The CLI picks the ID and prints it:</p>
 <pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --priority high --label auth ui
 # Created i-0gh6 in issues/backlog/
 </code></pre>
+<p>Put the title first: <code>--label</code> and <code>--blocked-by</code> take every value that follows them.</p>
 <h4 id="--type"><a class="header" href="#--type"><code>--type</code></a></h4>
 <p>Required. <code>task</code>, <code>bug</code> or <code>feature</code>; it decides the sections of the issue (see <a href="../format/issue.html">the issue format</a>).</p>
 <h4 id="--author"><a class="header" href="#--author"><code>--author</code></a></h4>
@@ -213,22 +216,23 @@ any open state → archived  (rig issue archive)
 <h4 id="--priority"><a class="header" href="#--priority"><code>--priority</code></a></h4>
 <p><code>high</code>, <code>medium</code> or <code>low</code>. Defaults to <code>medium</code>.</p>
 <h4 id="--area"><a class="header" href="#--area"><code>--area</code></a></h4>
-<p>The product area, like <code>auth</code>. It matches the file names in <code>spec/*/areas/</code>.</p>
+<p>The product area, like <code>auth</code>. If <code>spec/*/areas/</code> has a file for the area, use its name. The CLI does not check it.</p>
 <h4 id="--parent"><a class="header" href="#--parent"><code>--parent</code></a></h4>
 <p>The parent issue ID. It must exist.</p>
 <h4 id="--feature"><a class="header" href="#--feature"><code>--feature</code></a></h4>
 <p>The roadmap feature the issue belongs to, like <code>1.2</code>. It must exist in <code>ROADMAP.md</code>. <a href="#rig-issue-move"><code>rig issue move --feature</code></a> moves all its issues at once.</p>
 <h4 id="--blocked-by"><a class="header" href="#--blocked-by"><code>--blocked-by</code></a></h4>
-<p>The issue IDs and form names that block this issue. Each must exist.</p>
+<p>The issue IDs and form names that block this issue. Each must exist, and a completed or archived issue is refused: it has nothing left to wait for.</p>
 <h4 id="--label"><a class="header" href="#--label"><code>--label</code></a></h4>
 <p>One or more labels.</p>
 <h2 id="rig-issue-list"><a class="header" href="#rig-issue-list">rig issue list</a></h2>
 <p>The <code>list</code> subcommand lists issues:</p>
 <pre><code class="language-text">$ rig issue list
 i-0gh6  backlog      feature  medium  Add login
+i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
 </code></pre>
-<p>The columns are ID, status, type, priority and title.</p>
-<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. A file with no frontmatter at all is listed with empty columns.</p>
+<p>The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
+<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. Commands that change an issue refuse such a file.</p>
 <h4 id="--status"><a class="header" href="#--status"><code>--status</code></a></h4>
 <p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
 <h4 id="--type-1"><a class="header" href="#--type-1"><code>--type</code></a></h4>
@@ -240,21 +244,22 @@ i-0gh6  backlog      feature  medium  Add login
 <pre><code class="language-bash">rig issue set i-0gh6 --priority high --label auth backend
 rig issue set i-0gh6 --blocked-by login-method i-a6f3
 rig issue set i-0gh6 --label          # clears the labels
-rig issue set i-0gh6 --area ""        # clears the area
+rig issue set i-0gh6 --area=          # clears the area
 </code></pre>
 <p>It takes <code>--title</code>, <code>--priority</code>, and the same <code>--area</code>, <code>--parent</code>, <code>--feature</code>, <code>--blocked-by</code> and <code>--label</code> flags as <a href="#rig-issue-new"><code>new</code></a>. At least one flag is needed.</p>
 <ul>
 <li>List flags (<code>--blocked-by</code>, <code>--label</code>) replace the whole list. Given with no values, they clear it.</li>
-<li><code>--area ""</code>, <code>--parent ""</code> and <code>--feature ""</code> clear the field.</li>
-<li>An issue cannot be its own parent or block itself.</li>
-<li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay.</li>
+<li><code>--area=</code>, <code>--parent=</code> and <code>--feature=</code>, with nothing after the <code>=</code>, clear the field.</li>
+<li>An issue cannot be its own parent or block itself, and no loop is allowed: <code>B</code> cannot get <code>A</code> as parent when <code>A</code> already has <code>B</code> above it, and <code>B</code> cannot be blocked by <code>A</code> when <code>A</code> already waits for <code>B</code>.</li>
+<li>Repeated labels and blockers are written once.</li>
+<li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay. When a list written as <code>- item</code> lines is replaced, comments on the item lines go with it.</li>
 </ul>
 <h2 id="rig-issue-move"><a class="header" href="#rig-issue-move">rig issue move</a></h2>
 <p>The <code>move</code> subcommand moves an issue one step along the <a href="#workflow">workflow</a>:</p>
 <pre><code class="language-bash">rig issue move i-0gh6 todo
 # Moved i-0gh6: backlog → todo
 </code></pre>
-<p>The statuses are <code>backlog</code>, <code>todo</code>, <code>in-progress</code>, <code>in-review</code> and <code>completed</code>. Use <a href="#rig-issue-archive"><code>rig issue archive</code></a> for <code>archived</code>.</p>
+<p>The statuses are <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>; <code>completed</code> is refused, use <a href="#rig-issue-approve--reject"><code>rig issue approve</code></a>. Use <a href="#rig-issue-archive"><code>rig issue archive</code></a> for <code>archived</code>.</p>
 <h4 id="--feature-1"><a class="header" href="#--feature-1"><code>--feature</code></a></h4>
 <p>Instead of an ID, moves every issue of a roadmap feature one step:</p>
 <pre><code class="language-bash">rig issue move --feature 1.2 todo
@@ -263,8 +268,9 @@ rig issue set i-0gh6 --area ""        # clears the area
 </code></pre>
 <ul>
 <li>Issues already in the target status stay, and <code>completed</code> and <code>archived</code> issues are never moved.</li>
-<li>An issue that cannot make the step, such as a blocked one, is skipped with its reason: <code>Skipped &lt;id&gt;: &lt;reason&gt;</code>.</li>
-<li>It fails only when no issue moved.</li>
+<li>An issue that cannot make the step, such as a blocked one, is skipped with its reason: <code>Skipped &lt;id&gt;: &lt;reason&gt;</code>. So is every issue with broken frontmatter, because its feature cannot be read.</li>
+<li>Issues in <code>in-review</code> are always skipped, so a feature move never undoes a review. Use <a href="#rig-issue-approve--reject"><code>rig issue reject</code></a>.</li>
+<li>It fails when the feature does not exist, when it has no open issue outside the target status, or when no issue moved.</li>
 </ul>
 <h2 id="rig-issue-approve--reject"><a class="header" href="#rig-issue-approve--reject">rig issue approve / reject</a></h2>
 <p>After review, <code>approve</code> moves an issue to <code>completed/</code> and <code>reject</code> sends it back to <code>in-progress/</code>:</p>
@@ -273,7 +279,7 @@ rig issue set i-0gh6 --area ""        # clears the area
 rig issue reject i-0gh6 --reason "Login fails with an empty password."
 # Rejected i-0gh6: in-review → in-progress
 </code></pre>
-<p>Both work only on issues in <code>in-review/</code>. <code>reject</code> adds the comment <code>Rejected: &lt;reason&gt;</code>, signed <code>rig</code>; the reason must not be empty.</p>
+<p>Both work only on issues in <code>in-review/</code>. <code>approve</code> also removes the issue from <code>blocked_by</code> in every open issue and prints <code>Unblocked &lt;file&gt;</code> for each. <code>reject</code> adds the comment <code>Rejected: &lt;reason&gt;</code>, signed <code>rig</code>; the reason is one line, not empty.</p>
 <h2 id="rig-issue-archive"><a class="header" href="#rig-issue-archive">rig issue archive</a></h2>
 <p>The <code>archive</code> subcommand drops an issue:</p>
 <pre><code class="language-bash">rig issue archive i-0gh6 --reason "duplicate" --duplicate-of i-a6f3
@@ -287,7 +293,7 @@ rig issue reject i-0gh6 --reason "Login fails with an empty password."
 <p>The <code>comment</code> subcommand adds a comment to an issue:</p>
 <pre><code class="language-bash">rig issue comment i-0gh6 "Use the GitHub flow from the form." --author agent
 </code></pre>
-<p>The comment is appended to the end of the file, under <code>## Comments</code>:</p>
+<p>The comment is appended to the end of the file, under <code>## Comments</code>. Keep that section the last one; if the file has none, it is added:</p>
 <pre><code class="language-markdown">### agent · 2026-12-15T10:15:00Z
 
 Use the GitHub flow from the form.

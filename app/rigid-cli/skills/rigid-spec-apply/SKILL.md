@@ -7,7 +7,7 @@ description: Use when `spec/` was written or imported after the code, or when th
 
 `spec/` is the source of truth. When it was written after the code, or copied in from another project, the code does not follow it yet. This skill finds every place where the code and `spec/` disagree, and turns each one into planned work.
 
-The output is a plan, not code: a roadmap phase and issues in `backlog/`. The user approves the issues, and they are built like any other issue. Do not change code, and do not change `spec/`, in this skill.
+The output is a plan, not code: a roadmap phase and issues in `backlog/`. The user approves the issues, and they are built like any other issue. Do not change code, and do not change `spec/`, in this skill. If you think a rule is wrong, ask in a form.
 
 ## 1. Read first
 
@@ -36,7 +36,7 @@ Keep the gap list as you go: the area, the spec file and rule, the result, and w
 ## 3. Plan the roadmap
 
 ```bash
-rig map phase add "Align with spec" --description "Bring the code in line with spec/." --goal "Every rule in spec/ is met by the code."
+rig map phase add "Align with spec" --description "Bring the code in line with the spec." --goal "Every rule in the spec is met by the code."
 rig map feature add <phase> "<area>: align with spec" --description "<the gaps in this area, in one line>"
 ```
 
@@ -55,16 +55,4 @@ Follow `rig skill issues` for every issue:
 
 ## When done
 
-Tell the user:
-
-- How many rules you checked, and how many match, are missing, differ or are unclear, per area.
-- The phase and features you added, and the issues you created, by ID.
-- The forms that wait for answers.
-- What the code does that `spec/` does not mention, if anything. Offer to add it to `spec/` with `rig skill spec-write`.
-
-## Do not
-
-- Change code. The issues do that once the user approves them.
-- Change `spec/` to match the code. If you think a rule is wrong, ask in a form.
-- Guess what an unclear rule means.
-- Create an issue for a gap that an open, completed or archived issue already covers. Comment on the open one instead.
+Name the phase you added, the issues you created, by ID, and the forms that wait for answers. List what the code does that `spec/` does not mention, and offer to add it with `rig skill spec-write`.

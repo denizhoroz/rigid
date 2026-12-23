@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -206,7 +206,7 @@ Phase 1: Core (Planned)
   1.1 Login (Planned)
   1.2 Signup (Planned)
 </code></pre>
-<p>A new <code>ROADMAP.md</code> has only the <code># Status</code> and <code># Phases</code> headings. The first <code>rig map current</code> adds the <code>**Current Phase:**</code> line under <code># Status</code>, and the first <code>rig map milestone add</code> adds <code>## Milestones</code> at the top of <code># Phases</code>.</p>
+<p>A new <code>ROADMAP.md</code> has only the <code># Status</code> and <code># Phases</code> headings, so <code>rig map</code> prints <code>Map empty.</code> until there is a milestone or a phase. The first <code>rig map current</code> adds the <code>**Current Phase:**</code> line under <code># Status</code>, and the first <code>rig map milestone add</code> adds <code>## Milestones</code> at the top of <code># Phases</code>.</p>
 <h2 id="rig-map-current"><a class="header" href="#rig-map-current">rig map current</a></h2>
 <p>The <code>current</code> subcommand sets the current phase:</p>
 <pre><code class="language-bash">rig map current 2
@@ -216,7 +216,7 @@ Phase 1: Core (Planned)
 <p>The <code>milestone add</code> subcommand adds a milestone:</p>
 <pre><code class="language-bash">rig map milestone add "MVP"
 </code></pre>
-<p>Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so <code>" MVP"</code> is the same milestone as <code>"MVP"</code>.</p>
+<p>Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so <code>" MVP"</code> is the same milestone as <code>"MVP"</code>. <code>None</code> is refused, in any letter case: it means no milestone.</p>
 <h2 id="rig-map-phase-add--set"><a class="header" href="#rig-map-phase-add--set">rig map phase add / set</a></h2>
 <p>The <code>phase add</code> subcommand adds a phase, and <code>phase set</code> changes one:</p>
 <pre><code class="language-bash">rig map phase add &lt;name&gt; [--description &lt;text&gt;] [--goal &lt;text&gt;] [--depends &lt;phase&gt;] [--end-milestones &lt;name&gt;...]
@@ -224,10 +224,13 @@ rig map phase set &lt;number&gt; [--name &lt;text&gt;] [--description &lt;text&g
 </code></pre>
 <h4 id="--name"><a class="header" href="#--name"><code>--name</code></a></h4>
 <p>The phase name. <code>set</code> only; <code>add</code> takes the name as an argument.</p>
+<h4 id="number"><a class="header" href="#number"><code>&lt;number&gt;</code></a></h4>
+<p>Write a phase as <code>2</code> or <code>Phase 2</code>, and a feature as <code>1.2</code> or <code>Feature 1.2</code>, here and in every other <code>rig map</code> command.</p>
 <h4 id="--description"><a class="header" href="#--description"><code>--description</code></a></h4>
 <p>One line on what the phase is.</p>
 <h4 id="--goal"><a class="header" href="#--goal"><code>--goal</code></a></h4>
 <p>One line on what the phase must achieve.</p>
+<p>Without <code>--description</code> or <code>--goal</code>, <code>add</code> writes the placeholders <code>Phase description</code> and <code>Phase goal</code>. Replace them later with <code>set</code>.</p>
 <h4 id="--status"><a class="header" href="#--status"><code>--status</code></a></h4>
 <p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new phases start as <code>Planned</code>.</p>
 <h4 id="--depends"><a class="header" href="#--depends"><code>--depends</code></a></h4>
@@ -242,7 +245,7 @@ rig map feature set &lt;n.m&gt; [--name &lt;text&gt;] [--description &lt;text&gt
 <h4 id="--name-1"><a class="header" href="#--name-1"><code>--name</code></a></h4>
 <p>The feature name. <code>set</code> only.</p>
 <h4 id="--description-1"><a class="header" href="#--description-1"><code>--description</code></a></h4>
-<p>One line on what the feature is.</p>
+<p>One line on what the feature is. Without it, <code>add</code> writes the placeholder <code>Feature description</code>.</p>
 <h4 id="--status-1"><a class="header" href="#--status-1"><code>--status</code></a></h4>
 <p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new features start as <code>Planned</code>.</p>
 <h4 id="--depends-1"><a class="header" href="#--depends-1"><code>--depends</code></a></h4>
@@ -258,7 +261,7 @@ rig map feature set &lt;n.m&gt; [--name &lt;text&gt;] [--description &lt;text&gt
 <p>Referenced phases, features and milestones must exist. Milestone names given to <code>--end-milestones</code> and <code>--milestone</code> are trimmed before they are looked up.</p>
 </li>
 <li>
-<p>Names, descriptions and goals are one line, not empty, and do not start with <code>#</code> (that would make a fake heading). Spaces around them are trimmed.</p>
+<p>Names, descriptions and goals are one line, not empty, and do not start with <code>#</code> or <code>**&lt;field&gt;:**</code> (that would make a fake heading or field). Spaces around them are trimmed.</p>
 </li>
 <li>
 <p>A phase or feature cannot depend on itself, or on one that already waits for it, directly or through a chain:</p>

@@ -52,4 +52,6 @@ If the folder already has a `.project/`, `init` stops; nothing is changed.
 
 The file's line endings (`\n` or `\r\n`) are kept.
 
+The file must be UTF-8 text and not read-only. If it cannot be read or written, `init` names it and creates no `.project/`. `>` in Windows PowerShell 5.1 writes UTF-16: save such a file as UTF-8, then run `init` again.
+
 [workspace]: ../guide/workspace.md

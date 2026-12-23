@@ -12,7 +12,7 @@ use crate::workspace;
 /// then the workspace inside it.
 pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io::Result<()> {
     // A name is one folder: no separators, no `.` or `..`, nothing a platform refuses.
-    let problem = if Path::new(name).file_name() != Some(name.as_ref()) {
+    let problem = if name.contains(['/', '\\']) {
         Some("pass the parent folder as [path]".to_string())
     } else {
         workspace::file_name_problem(name)
@@ -33,7 +33,9 @@ pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io
                 format!("{} is a file, not a folder", parent.display()),
             ));
         }
-        fs::create_dir_all(parent)?;
+        fs::create_dir_all(parent).map_err(|e| {
+            io::Error::new(e.kind(), format!("cannot create {}: {e}", parent.display()))
+        })?;
     }
     // `create_dir`, not `create_dir_all`: an existing folder is an error, not reused.
     fs::create_dir(path).map_err(|e| match e.kind() {

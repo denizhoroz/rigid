@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -201,7 +201,7 @@
 <pre><code class="language-text">$ rig note list
 drafts/auth-flow  Auth flow - How login works today.
 </code></pre>
-<p>It shows <code>&lt;folder&gt;/&lt;name&gt;</code>, then <code>title - summary</code> from the frontmatter.</p>
+<p>It shows <code>&lt;folder&gt;/&lt;name&gt;</code>, then <code>title - summary</code> from the frontmatter. A note with neither shows <code>(no title or summary)</code>; one with broken frontmatter shows the problem.</p>
 <h4 id="--resources---drafts---permanent"><a class="header" href="#--resources---drafts---permanent"><code>--resources</code>, <code>--drafts</code>, <code>--permanent</code></a></h4>
 <p>Lists only the notes in that folder. Without flags, <code>list</code> shows all three folders; the flags can be combined.</p>
 <h2 id="rig-note-draft--resource"><a class="header" href="#rig-note-draft--resource">rig note draft / resource</a></h2>
@@ -215,7 +215,7 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
 <pre><code class="language-bash">rig note promote auth-flow
 # Promoted auth-flow to notes/permanent/
 </code></pre>
-<p>It fails if there is no such draft, or if <code>notes/permanent/</code> already has a note with that name.</p>
+<p>It fails if there is no such draft, if <code>notes/permanent/</code> already has a note with that name, or if the draft’s frontmatter does not parse (an unquoted <code>:</code> in a value is the usual cause).</p>
 <h2 id="rig-note-delete"><a class="header" href="#rig-note-delete">rig note delete</a></h2>
 <p>The <code>delete</code> subcommand deletes a note:</p>
 <pre><code class="language-bash">rig note delete auth-flow
@@ -234,7 +234,7 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../cli/output.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../cli/project.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -248,7 +248,7 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../cli/output.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../cli/project.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

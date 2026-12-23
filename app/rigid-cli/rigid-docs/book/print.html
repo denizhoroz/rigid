@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-ea2eccf7.js"></script>
+        <script src="toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -260,9 +260,9 @@ rig issue move i-0gh6 todo
 <p>See <a href="#the-issue-command">the issue command</a> for the full workflow.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-workspace"><a class="header" href="#the-workspace">The workspace</a></h1>
-<p>A workspace is the <code>.project/</code> folder that <a href="#the-init-command"><code>rig init</code></a> creates, plus an <code>AGENTS.md</code> file next to it. Every file and folder is always created, even when empty:</p>
+<p>A workspace is the <code>.project/</code> folder that <a href="#the-init-command"><code>rig init</code></a> creates, plus the agent files you chose next to it (<code>AGENTS.md</code>, <code>CLAUDE.md</code>). Every file and folder is always created, even when empty:</p>
 <pre><code class="language-text">&lt;project&gt;/
-|- AGENTS.md                      # tells agents to run `rig skill` at the start of every session
+|- AGENTS.md, CLAUDE.md           # tell agents to run `rig skill` at the start of every session
 |- .project/
 |-- config.yaml                   # workspace settings
 |-- README.md                     # index of .project/: what each file is for, when to read it
@@ -279,12 +279,12 @@ rig issue move i-0gh6 todo
 |-- forms/                        # decisions waiting for the user
 </code></pre>
 <p><code>.project/README.md</code> inside each workspace explains every file in detail: who maintains it, when to read it and when to change it.</p>
-<p>The formats of <code>config.yaml</code>, issues, notes, forms and <code>ROADMAP.md</code> are described in the <a href="#format">Format</a> chapter.</p>
+<p>The formats of <code>config.yaml</code>, <code>spec/</code>, issues, notes, forms and <code>ROADMAP.md</code> are described in the <a href="#format">Format</a> chapter.</p>
 <h2 id="how-commands-find-the-workspace"><a class="header" href="#how-commands-find-the-workspace">How commands find the workspace</a></h2>
-<p>Every command except <code>init</code> and <code>new</code> looks for <code>.project/</code> in the current folder, then in each parent folder, the way git finds <code>.git/</code>. So you can run <code>rig</code> from any subfolder of the project.</p>
+<p>Every command except <code>init</code>, <code>new</code>, <code>skill</code> and <code>docs</code> looks for <code>.project/</code> in the current folder, then in each parent folder, the way git finds <code>.git/</code>. So you can run <code>rig</code> from any subfolder of the project.</p>
 <ul>
 <li>If no <code>.project/</code> is found, the command fails with <code>no .project/ found here or in any parent folder; run `rig init` first</code>.</li>
-<li>If <code>.project/</code> has no <code>config.yaml</code>, it fails with <code>&lt;path&gt; is broken: no config.yaml found</code>.</li>
+<li>If <code>.project/</code> has no <code>config.yaml</code>, it fails with <code>&lt;path&gt; is broken: no config.yaml found</code>. Restore the file, or write it by hand as <a href="#configyaml">config.yaml</a> shows.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="command-line-tool"><a class="header" href="#command-line-tool">Command-line tool</a></h1>
@@ -299,6 +299,7 @@ rig issue move i-0gh6 todo
 <li><a href="#the-issue-command"><code>rig issue</code></a> — Creates, lists, moves and changes issues.</li>
 <li><a href="#the-form-command"><code>rig form</code></a> — Asks the user for decisions with multiple-choice forms.</li>
 <li><a href="#the-note-command"><code>rig note</code></a> — Creates, lists, promotes and deletes notes.</li>
+<li><a href="#the-project-command"><code>rig project</code></a> — Tells whether <code>PROJECT.md</code> changed since it was last applied.</li>
 </ul>
 <p>Every command and subcommand has <code>--help</code>:</p>
 <pre><code class="language-bash">rig issue new --help
@@ -306,17 +307,36 @@ rig issue move i-0gh6 todo
 <p>Every command except <code>init</code>, <code>new</code>, <code>skill</code> and <code>docs</code> must be run inside a workspace; see <a href="#how-commands-find-the-workspace">how commands find the workspace</a>. What commands print and how they exit is described in <a href="#output-and-exit-codes">Output and exit codes</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-init-command"><a class="header" href="#the-init-command">The init command</a></h1>
-<p>The <code>init</code> command creates the <a href="#the-workspace">workspace</a> in the current folder:</p>
+<p>The <code>init</code> command creates the <a href="#the-workspace">workspace</a> in the current folder. Inside a folder that is already part of a workspace, it creates a second, nested one; run it at the project root:</p>
 <pre><code class="language-bash">rig init
 </code></pre>
 <p><code>rig here</code> is the same command.</p>
+<h4 id="agent-files"><a class="header" href="#agent-files">Agent files</a></h4>
+<p><code>init</code> puts the rigid block, which tells agents to run <code>rig skill</code>, into the agent files you choose:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>File</th><th>Read by</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AGENTS.md</code></td><td>Codex, Cursor, Zed and most other agents</td></tr>
+<tr><td><code>CLAUDE.md</code></td><td>Claude Code</td></tr>
+</tbody>
+</table>
+</div>
+<p>In a terminal, <code>init</code> asks first. Space selects a file, Enter confirms, Esc cancels and creates nothing. <code>AGENTS.md</code> starts selected, and so does <code>CLAUDE.md</code> if the folder already has one.</p>
+<p><code>--agent</code> skips the question:</p>
+<pre><code class="language-bash">rig init --agent agents claude   # both files
+rig init --agent                 # no agent file
+</code></pre>
+<p>Without <code>--agent</code> and without a terminal, as when an agent or a script runs it, <code>init</code> writes <code>AGENTS.md</code> only. The chosen files are listed in <code>agent_files</code> in <a href="#configyaml"><code>config.yaml</code></a>.</p>
 <p>The project name in <code>config.yaml</code> is the folder’s name. When it is done, <code>init</code> prints what it created:</p>
 <pre><code class="language-text">Created .project/ (12 files, 0 skipped)
 </code></pre>
 <h4 id="existing-workspaces"><a class="header" href="#existing-workspaces">Existing workspaces</a></h4>
 <p>If the folder already has a <code>.project/</code>, <code>init</code> stops; nothing is changed.</p>
 <h4 id="existing-files"><a class="header" href="#existing-files">Existing files</a></h4>
-<p><code>init</code> never overwrites a file. The one exception is the rigid block in <code>AGENTS.md</code>: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed:</p>
+<p><code>init</code> never overwrites a file. The one exception is the rigid block in each chosen agent file: the part between <code>&lt;!-- rigid:start --&gt;</code> and <code>&lt;!-- rigid:end --&gt;</code>. Nothing outside it is changed. For <code>AGENTS.md</code> (<code>CLAUDE.md</code> works the same):</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -332,23 +352,27 @@ rig issue move i-0gh6 todo
 </table>
 </div>
 <p>The file’s line endings (<code>\n</code> or <code>\r\n</code>) are kept.</p>
+<p>The file must be UTF-8 text and not read-only. If it cannot be read or written, <code>init</code> names it and creates no <code>.project/</code>. <code>&gt;</code> in Windows PowerShell 5.1 writes UTF-16: save such a file as UTF-8, then run <code>init</code> again.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-new-command"><a class="header" href="#the-new-command">The new command</a></h1>
 <p>The <code>new</code> command creates a folder and a workspace inside it:</p>
 <pre><code class="language-bash">rig new &lt;name&gt; [path]
 </code></pre>
-<p>It creates the folder <code>&lt;name&gt;</code> inside <code>[path]</code>, then the workspace inside it, the same way <a href="#the-init-command"><code>rig init</code></a> does.</p>
-<p><code>&lt;name&gt;</code> is one folder name. <code>a/b</code>, <code>.</code> and <code>..</code> are refused; pass the parent as <code>[path]</code> instead.</p>
+<p>It creates the folder <code>&lt;name&gt;</code> inside <code>[path]</code>, then the workspace inside it, the same way <a href="#the-init-command"><code>rig init</code></a> does. It asks for the agent files, or takes <code>--agent</code>, as <code>init</code> does; the question comes before anything is created.</p>
+<p><code>&lt;name&gt;</code> is one folder name. <code>a/b</code>, <code>.</code> and <code>..</code> are refused; pass the parent as <code>[path]</code> instead. Names no platform can use are refused too: empty names, <code>: * ? " &lt; &gt; |</code>, a leading or trailing space, a trailing <code>.</code>, and names Windows reserves, like <code>con</code>.</p>
 <h4 id="specify-a-directory"><a class="header" href="#specify-a-directory">Specify a directory</a></h4>
 <p>By default the folder is created in the current folder. Pass a path as the second argument to create it somewhere else. Missing parent folders in the path are created.</p>
 <pre><code class="language-bash">rig new my-app                # ./my-app
 rig new my-app ~/code         # ~/code/my-app
 </code></pre>
+<p>Windows PowerShell 5.1 does not expand <code>~</code> here and would create a folder named <code>~</code>. Write <code>$HOME/code</code> there.</p>
+<p>Put <code>&lt;name&gt;</code> and <code>[path]</code> before <code>--agent</code>, which takes every value that follows it.</p>
 <h4 id="existing-folders"><a class="header" href="#existing-folders">Existing folders</a></h4>
 <p>If <code>&lt;path&gt;/&lt;name&gt;</code> already exists, <code>new</code> stops:</p>
 <ul>
 <li>For a folder without a workspace, it prints <code>&lt;path&gt; already exists; run `rig init` inside it instead</code>.</li>
 <li>For a folder that already has one, it prints <code>&lt;path&gt; already exists and has a .project/</code>.</li>
+<li>For a file, it prints <code>&lt;path&gt; already exists as a file</code>.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-skill-command"><a class="header" href="#the-skill-command">The skill command</a></h1>
@@ -358,7 +382,7 @@ rig new my-app ~/code         # ~/code/my-app
 <p>With no topic, it prints the entry skill, <code>rigid</code>: how to work in a rigid workspace.</p>
 <p>Skills are compiled into the binary, so they always match the installed version’s commands, and updating <code>rig</code> updates them. Nothing is written into the project. The skill’s text is printed without its frontmatter.</p>
 <p>Skills point agents to <a href="#the-docs-command"><code>rig docs</code></a> for the full rules of each command.</p>
-<p><code>skill</code> works in any folder, even before <code>rig init</code>. The rigid block that <a href="#the-init-command"><code>rig init</code></a> writes into <code>AGENTS.md</code> points agents to it: “Run <code>rig skill</code> at the start of every session and follow it.”</p>
+<p><code>skill</code> works in any folder, even before <code>rig init</code>. The rigid block that <a href="#the-init-command"><code>rig init</code></a> writes into <code>AGENTS.md</code> or <code>CLAUDE.md</code> points agents to it: “Run <code>rig skill</code> at the start of every session and follow it.”</p>
 <h4 id="specify-a-topic"><a class="header" href="#specify-a-topic">Specify a topic</a></h4>
 <p>Pass a topic to print one skill. The <code>rigid-</code> prefix is optional:</p>
 <pre><code class="language-bash">rig skill rigid-issues
@@ -368,11 +392,29 @@ rig skill issues
 <h4 id="--list"><a class="header" href="#--list"><code>--list</code></a></h4>
 <p>When you use the <code>--list</code> flag, <code>rig</code> prints every skill with what it is for:</p>
 <pre><code class="language-text">$ rig skill --list
-rigid  Work in a project that has a .project/ workspace managed by the rig CLI. Use at the start of every session…
+rigid                Use when starting a session in a project that has a `.project/` workspace managed by the rig CLI, and whenever planning, building, reviewing or documenting work in it.
+rigid-project        Use when `rig project status` says `never synced` or `changed since the last sync`, or when the user asks to plan the project from `.project/PROJECT.md`.
 </code></pre>
-<p>Giving a topic together with <code>--list</code> is a usage error.</p>
+<p>Each description is printed whole, on one line. Giving a topic together with <code>--list</code> is a usage error.</p>
 <h4 id="available-skills"><a class="header" href="#available-skills">Available skills</a></h4>
-<p>The current skill is <code>rigid</code> (the entry skill). <code>rigid-notes</code>, <code>rigid-forms</code>, <code>rigid-issues</code> and <code>rigid-spec</code> are planned.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Skill</th><th>For</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rigid</code></td><td>The entry skill: the order of work and the rules</td></tr>
+<tr><td><code>rigid-project</code></td><td>Shaping the roadmap, issues and empty spec files from <code>PROJECT.md</code>, and applying its changes</td></tr>
+<tr><td><code>rigid-roadmap</code></td><td>Planning phases, features and milestones, and keeping their status true</td></tr>
+<tr><td><code>rigid-issues</code></td><td>Creating issues</td></tr>
+<tr><td><code>rigid-issues-manage</code></td><td>Moving issues through the stages</td></tr>
+<tr><td><code>rigid-forms</code></td><td>Asking the user for decisions</td></tr>
+<tr><td><code>rigid-notes</code></td><td>Collecting research into <code>notes/resources/</code></td></tr>
+<tr><td><code>rigid-spec-write</code></td><td>Writing <code>spec/</code> from existing code</td></tr>
+<tr><td><code>rigid-spec-apply</code></td><td>Bringing existing code in line with <code>spec/</code></td></tr>
+</tbody>
+</table>
+</div>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="the-docs-command"><a class="header" href="#the-docs-command">The docs command</a></h1>
 <p>The <code>docs</code> command prints this documentation in the terminal:</p>
@@ -393,7 +435,7 @@ format/issue        Issue
 rig docs workspace
 </code></pre>
 <ul>
-<li>A page’s name is its path in the documentation without <code>.md</code>. A folder’s first page is named after the folder (<code>cli</code>, <code>format</code>); the first page of all is <code>introduction</code>.</li>
+<li>A page’s name is its path in the documentation without <code>.md</code>; a trailing <code>.md</code> is accepted too. A folder’s first page is named after the folder (<code>cli</code>, <code>format</code>); the first page of all is <code>introduction</code>.</li>
 <li>The last part of a name is enough when only one page has it: <code>workspace</code> prints <code>guide/workspace</code>. <code>form</code> matches both <code>cli/form</code> and <code>format/form</code>, so it fails and names both.</li>
 <li>An unknown page fails with a hint to run <code>rig docs</code>.</li>
 </ul>
@@ -437,7 +479,7 @@ Phase 1: Core (Planned)
   1.1 Login (Planned)
   1.2 Signup (Planned)
 </code></pre>
-<p>A new <code>ROADMAP.md</code> has only the <code># Status</code> and <code># Phases</code> headings. The first <code>rig map current</code> adds the <code>**Current Phase:**</code> line under <code># Status</code>, and the first <code>rig map milestone add</code> adds <code>## Milestones</code> at the top of <code># Phases</code>.</p>
+<p>A new <code>ROADMAP.md</code> has only the <code># Status</code> and <code># Phases</code> headings, so <code>rig map</code> prints <code>Map empty.</code> until there is a milestone or a phase. The first <code>rig map current</code> adds the <code>**Current Phase:**</code> line under <code># Status</code>, and the first <code>rig map milestone add</code> adds <code>## Milestones</code> at the top of <code># Phases</code>.</p>
 <h2 id="rig-map-current"><a class="header" href="#rig-map-current">rig map current</a></h2>
 <p>The <code>current</code> subcommand sets the current phase:</p>
 <pre><code class="language-bash">rig map current 2
@@ -447,7 +489,7 @@ Phase 1: Core (Planned)
 <p>The <code>milestone add</code> subcommand adds a milestone:</p>
 <pre><code class="language-bash">rig map milestone add "MVP"
 </code></pre>
-<p>Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so <code>" MVP"</code> is the same milestone as <code>"MVP"</code>.</p>
+<p>Milestone names are one line, not empty, and unique. Spaces around them are trimmed, so <code>" MVP"</code> is the same milestone as <code>"MVP"</code>. <code>None</code> is refused, in any letter case: it means no milestone.</p>
 <h2 id="rig-map-phase-add--set"><a class="header" href="#rig-map-phase-add--set">rig map phase add / set</a></h2>
 <p>The <code>phase add</code> subcommand adds a phase, and <code>phase set</code> changes one:</p>
 <pre><code class="language-bash">rig map phase add &lt;name&gt; [--description &lt;text&gt;] [--goal &lt;text&gt;] [--depends &lt;phase&gt;] [--end-milestones &lt;name&gt;...]
@@ -455,10 +497,13 @@ rig map phase set &lt;number&gt; [--name &lt;text&gt;] [--description &lt;text&g
 </code></pre>
 <h4 id="--name"><a class="header" href="#--name"><code>--name</code></a></h4>
 <p>The phase name. <code>set</code> only; <code>add</code> takes the name as an argument.</p>
+<h4 id="number"><a class="header" href="#number"><code>&lt;number&gt;</code></a></h4>
+<p>Write a phase as <code>2</code> or <code>Phase 2</code>, and a feature as <code>1.2</code> or <code>Feature 1.2</code>, here and in every other <code>rig map</code> command.</p>
 <h4 id="--description"><a class="header" href="#--description"><code>--description</code></a></h4>
 <p>One line on what the phase is.</p>
 <h4 id="--goal"><a class="header" href="#--goal"><code>--goal</code></a></h4>
 <p>One line on what the phase must achieve.</p>
+<p>Without <code>--description</code> or <code>--goal</code>, <code>add</code> writes the placeholders <code>Phase description</code> and <code>Phase goal</code>. Replace them later with <code>set</code>.</p>
 <h4 id="--status"><a class="header" href="#--status"><code>--status</code></a></h4>
 <p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new phases start as <code>Planned</code>.</p>
 <h4 id="--depends"><a class="header" href="#--depends"><code>--depends</code></a></h4>
@@ -473,7 +518,7 @@ rig map feature set &lt;n.m&gt; [--name &lt;text&gt;] [--description &lt;text&gt
 <h4 id="--name-1"><a class="header" href="#--name-1"><code>--name</code></a></h4>
 <p>The feature name. <code>set</code> only.</p>
 <h4 id="--description-1"><a class="header" href="#--description-1"><code>--description</code></a></h4>
-<p>One line on what the feature is.</p>
+<p>One line on what the feature is. Without it, <code>add</code> writes the placeholder <code>Feature description</code>.</p>
 <h4 id="--status-1"><a class="header" href="#--status-1"><code>--status</code></a></h4>
 <p><code>planned</code>, <code>in-progress</code> or <code>completed</code>. <code>set</code> only; new features start as <code>Planned</code>.</p>
 <h4 id="--depends-1"><a class="header" href="#--depends-1"><code>--depends</code></a></h4>
@@ -489,7 +534,7 @@ rig map feature set &lt;n.m&gt; [--name &lt;text&gt;] [--description &lt;text&gt
 <p>Referenced phases, features and milestones must exist. Milestone names given to <code>--end-milestones</code> and <code>--milestone</code> are trimmed before they are looked up.</p>
 </li>
 <li>
-<p>Names, descriptions and goals are one line, not empty, and do not start with <code>#</code> (that would make a fake heading). Spaces around them are trimmed.</p>
+<p>Names, descriptions and goals are one line, not empty, and do not start with <code>#</code> or <code>**&lt;field&gt;:**</code> (that would make a fake heading or field). Spaces around them are trimmed.</p>
 </li>
 <li>
 <p>A phase or feature cannot depend on itself, or on one that already waits for it, directly or through a chain:</p>
@@ -531,17 +576,20 @@ in-review → in-progress   (review failed: rig issue reject)
 any open state → archived  (rig issue archive)
 </code></pre>
 <ul>
-<li><code>rig issue move</code> allows only the moves above. Other moves fail and print the allowed path.</li>
-<li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty.</li>
-<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> stays there after that issue is completed or archived; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
-<li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them.</li>
-<li>By convention issues leave <code>backlog/</code> and <code>in-review/</code> only when the user moves them or asks the agent to (see <code>.project/README.md</code>). The CLI does not check who runs it.</li>
+<li><code>rig issue move</code> allows only the steps from <code>backlog</code> to <code>in-review</code>. Other moves fail and print the allowed path. Only <code>rig issue approve</code> and <code>rig issue reject</code> end a review.</li>
+<li>Moving to <code>in-progress</code> fails while <code>blocked_by</code> is not empty. The error marks blockers that are already completed or archived, and says how to clear them.</li>
+<li>A form in <code>blocked_by</code> is removed when the form is deleted. An issue in <code>blocked_by</code> is removed when <code>rig issue approve</code> completes it. An archived one stays; clear it with <code>rig issue set &lt;id&gt; --blocked-by</code>.</li>
+<li>No command moves an issue back from <code>todo</code> to <code>backlog</code>. Leave it in <code>todo/</code>, or archive it.</li>
+<li><code>completed</code> and <code>archived</code> issues are a record: <code>set</code>, <code>comment</code> and <code>archive</code> refuse to change them, and deleting a form or approving a blocker leaves them as they are.</li>
+<li>An ID found in two status folders, which a git merge can leave, is refused by every command that uses it. Delete the wrong copy by hand.</li>
+<li>By convention issues leave <code>backlog/</code> and <code>in-review/</code> only when the user moves them or asks the agent to. Asking the agent for a small fix counts: it creates the issue and builds it up to <code>in-review/</code> (see <code>rig skill issues-manage</code>). The CLI does not check who runs it.</li>
 </ul>
 <h2 id="rig-issue-new"><a class="header" href="#rig-issue-new">rig issue new</a></h2>
 <p>The <code>new</code> subcommand creates an issue in <code>backlog/</code>. The CLI picks the ID and prints it:</p>
 <pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --priority high --label auth ui
 # Created i-0gh6 in issues/backlog/
 </code></pre>
+<p>Put the title first: <code>--label</code> and <code>--blocked-by</code> take every value that follows them.</p>
 <h4 id="--type"><a class="header" href="#--type"><code>--type</code></a></h4>
 <p>Required. <code>task</code>, <code>bug</code> or <code>feature</code>; it decides the sections of the issue (see <a href="#issue">the issue format</a>).</p>
 <h4 id="--author"><a class="header" href="#--author"><code>--author</code></a></h4>
@@ -549,22 +597,23 @@ any open state → archived  (rig issue archive)
 <h4 id="--priority"><a class="header" href="#--priority"><code>--priority</code></a></h4>
 <p><code>high</code>, <code>medium</code> or <code>low</code>. Defaults to <code>medium</code>.</p>
 <h4 id="--area"><a class="header" href="#--area"><code>--area</code></a></h4>
-<p>The product area, like <code>auth</code>. It matches the file names in <code>spec/*/areas/</code>.</p>
+<p>The product area, like <code>auth</code>. If <code>spec/*/areas/</code> has a file for the area, use its name. The CLI does not check it.</p>
 <h4 id="--parent"><a class="header" href="#--parent"><code>--parent</code></a></h4>
 <p>The parent issue ID. It must exist.</p>
 <h4 id="--feature"><a class="header" href="#--feature"><code>--feature</code></a></h4>
 <p>The roadmap feature the issue belongs to, like <code>1.2</code>. It must exist in <code>ROADMAP.md</code>. <a href="#rig-issue-move"><code>rig issue move --feature</code></a> moves all its issues at once.</p>
 <h4 id="--blocked-by"><a class="header" href="#--blocked-by"><code>--blocked-by</code></a></h4>
-<p>The issue IDs and form names that block this issue. Each must exist.</p>
+<p>The issue IDs and form names that block this issue. Each must exist, and a completed or archived issue is refused: it has nothing left to wait for.</p>
 <h4 id="--label"><a class="header" href="#--label"><code>--label</code></a></h4>
 <p>One or more labels.</p>
 <h2 id="rig-issue-list"><a class="header" href="#rig-issue-list">rig issue list</a></h2>
 <p>The <code>list</code> subcommand lists issues:</p>
 <pre><code class="language-text">$ rig issue list
 i-0gh6  backlog      feature  medium  Add login
+i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
 </code></pre>
-<p>The columns are ID, status, type, priority and title.</p>
-<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, so it is not missed. A file with no frontmatter at all is listed with empty columns.</p>
+<p>The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
+<p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when a filter is given. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. Commands that change an issue refuse such a file.</p>
 <h4 id="--status-2"><a class="header" href="#--status-2"><code>--status</code></a></h4>
 <p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
 <h4 id="--type-1"><a class="header" href="#--type-1"><code>--type</code></a></h4>
@@ -576,21 +625,22 @@ i-0gh6  backlog      feature  medium  Add login
 <pre><code class="language-bash">rig issue set i-0gh6 --priority high --label auth backend
 rig issue set i-0gh6 --blocked-by login-method i-a6f3
 rig issue set i-0gh6 --label          # clears the labels
-rig issue set i-0gh6 --area ""        # clears the area
+rig issue set i-0gh6 --area=          # clears the area
 </code></pre>
 <p>It takes <code>--title</code>, <code>--priority</code>, and the same <code>--area</code>, <code>--parent</code>, <code>--feature</code>, <code>--blocked-by</code> and <code>--label</code> flags as <a href="#rig-issue-new"><code>new</code></a>. At least one flag is needed.</p>
 <ul>
 <li>List flags (<code>--blocked-by</code>, <code>--label</code>) replace the whole list. Given with no values, they clear it.</li>
-<li><code>--area ""</code>, <code>--parent ""</code> and <code>--feature ""</code> clear the field.</li>
-<li>An issue cannot be its own parent or block itself.</li>
-<li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay.</li>
+<li><code>--area=</code>, <code>--parent=</code> and <code>--feature=</code>, with nothing after the <code>=</code>, clear the field.</li>
+<li>An issue cannot be its own parent or block itself, and no loop is allowed: <code>B</code> cannot get <code>A</code> as parent when <code>A</code> already has <code>B</code> above it, and <code>B</code> cannot be blocked by <code>A</code> when <code>A</code> already waits for <code>B</code>.</li>
+<li>Repeated labels and blockers are written once.</li>
+<li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay. When a list written as <code>- item</code> lines is replaced, comments on the item lines go with it.</li>
 </ul>
 <h2 id="rig-issue-move"><a class="header" href="#rig-issue-move">rig issue move</a></h2>
 <p>The <code>move</code> subcommand moves an issue one step along the <a href="#workflow">workflow</a>:</p>
 <pre><code class="language-bash">rig issue move i-0gh6 todo
 # Moved i-0gh6: backlog → todo
 </code></pre>
-<p>The statuses are <code>backlog</code>, <code>todo</code>, <code>in-progress</code>, <code>in-review</code> and <code>completed</code>. Use <a href="#rig-issue-archive"><code>rig issue archive</code></a> for <code>archived</code>.</p>
+<p>The statuses are <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>; <code>completed</code> is refused, use <a href="#rig-issue-approve--reject"><code>rig issue approve</code></a>. Use <a href="#rig-issue-archive"><code>rig issue archive</code></a> for <code>archived</code>.</p>
 <h4 id="--feature-1"><a class="header" href="#--feature-1"><code>--feature</code></a></h4>
 <p>Instead of an ID, moves every issue of a roadmap feature one step:</p>
 <pre><code class="language-bash">rig issue move --feature 1.2 todo
@@ -599,8 +649,9 @@ rig issue set i-0gh6 --area ""        # clears the area
 </code></pre>
 <ul>
 <li>Issues already in the target status stay, and <code>completed</code> and <code>archived</code> issues are never moved.</li>
-<li>An issue that cannot make the step, such as a blocked one, is skipped with its reason: <code>Skipped &lt;id&gt;: &lt;reason&gt;</code>.</li>
-<li>It fails only when no issue moved.</li>
+<li>An issue that cannot make the step, such as a blocked one, is skipped with its reason: <code>Skipped &lt;id&gt;: &lt;reason&gt;</code>. So is every issue with broken frontmatter, because its feature cannot be read.</li>
+<li>Issues in <code>in-review</code> are always skipped, so a feature move never undoes a review. Use <a href="#rig-issue-approve--reject"><code>rig issue reject</code></a>.</li>
+<li>It fails when the feature does not exist, when it has no open issue outside the target status, or when no issue moved.</li>
 </ul>
 <h2 id="rig-issue-approve--reject"><a class="header" href="#rig-issue-approve--reject">rig issue approve / reject</a></h2>
 <p>After review, <code>approve</code> moves an issue to <code>completed/</code> and <code>reject</code> sends it back to <code>in-progress/</code>:</p>
@@ -609,7 +660,7 @@ rig issue set i-0gh6 --area ""        # clears the area
 rig issue reject i-0gh6 --reason "Login fails with an empty password."
 # Rejected i-0gh6: in-review → in-progress
 </code></pre>
-<p>Both work only on issues in <code>in-review/</code>. <code>reject</code> adds the comment <code>Rejected: &lt;reason&gt;</code>, signed <code>rig</code>; the reason must not be empty.</p>
+<p>Both work only on issues in <code>in-review/</code>. <code>approve</code> also removes the issue from <code>blocked_by</code> in every open issue and prints <code>Unblocked &lt;file&gt;</code> for each. <code>reject</code> adds the comment <code>Rejected: &lt;reason&gt;</code>, signed <code>rig</code>; the reason is one line, not empty.</p>
 <h2 id="rig-issue-archive"><a class="header" href="#rig-issue-archive">rig issue archive</a></h2>
 <p>The <code>archive</code> subcommand drops an issue:</p>
 <pre><code class="language-bash">rig issue archive i-0gh6 --reason "duplicate" --duplicate-of i-a6f3
@@ -623,7 +674,7 @@ rig issue reject i-0gh6 --reason "Login fails with an empty password."
 <p>The <code>comment</code> subcommand adds a comment to an issue:</p>
 <pre><code class="language-bash">rig issue comment i-0gh6 "Use the GitHub flow from the form." --author agent
 </code></pre>
-<p>The comment is appended to the end of the file, under <code>## Comments</code>:</p>
+<p>The comment is appended to the end of the file, under <code>## Comments</code>. Keep that section the last one; if the file has none, it is added:</p>
 <pre><code class="language-markdown">### agent · 2026-12-15T10:15:00Z
 
 Use the GitHub flow from the form.
@@ -668,7 +719,7 @@ rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recomm
 <p>Two rules keep the answers safe:</p>
 <ul>
 <li><strong>Numbers never change while a question exists.</strong> Removing question 3 leaves 1, 2, 4, so commands the agent planned with those numbers still hit the right question. <code>add</code> uses one past the highest number left, so if the last question was removed, its number can be given again.</li>
-<li><strong>Answered questions are the user’s decisions.</strong> <code>edit</code> and <code>remove</code> refuse them, because an edit could leave the user’s tick on a question they never saw. <code>--discard-answer</code> does it anyway and clears the answer; use it only when the user asks to reopen a decision.</li>
+<li><strong>Answered questions are the user’s decisions.</strong> <code>edit</code> and <code>remove</code> refuse them, because an edit could leave the user’s tick on a question they never saw. <code>--discard-answer</code> does it anyway and clears the answer; use it only when the user asks to reopen a decision, or when another answer made the question pointless.</li>
 </ul>
 <h2 id="rig-form-new"><a class="header" href="#rig-form-new">rig form new</a></h2>
 <p>The <code>new</code> subcommand creates a form. It is used by the agent; the user answers.</p>
@@ -691,7 +742,8 @@ rig form add auth "Which GitHub scopes?" "read:user" "read:user + repo" --recomm
 </code></pre>
 <ul>
 <li>The question and each choice are one line, not empty; spaces around them are trimmed. A line break could add fake questions or ticked boxes, so it is refused.</li>
-<li>It takes 2 to 25 choices. They get letters <code>A</code>, <code>B</code>, <code>C</code>…; <code>Other:</code> is added last.</li>
+<li>It takes 2 to 25 choices. They get letters <code>A</code>, <code>B</code>, <code>C</code>…; <code>Other:</code> is added last. Repeated choices are not checked; give each choice once, and never <code>Other:</code> itself. A choice cannot end in <code>[R]</code>, the mark <code>--recommended</code> adds.</li>
+<li>A question or choice that starts with <code>-</code> looks like a flag. Put the flags first, then <code>--</code>: <code>rig form add auth --recommended A -- "Which?" -a -b</code>. In <code>edit</code>, write <code>--choices=-a --choices=-b</code>.</li>
 <li>Questions are numbered one past the highest number in the form.</li>
 </ul>
 <h4 id="--recommended"><a class="header" href="#--recommended"><code>--recommended</code></a></h4>
@@ -739,9 +791,9 @@ rig form edit auth 1 --choices GitHub Google --recommended A --discard-answer
 <li><code>yes</code>: the agent will add no more questions after the ones in the form now.</li>
 <li><code>no</code>: another round may follow. <code>rig form new</code> writes <code>no</code>.</li>
 </ul>
-<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line; <code>set</code> fails on it and <code>list</code> reads it as <code>no</code>.</p>
+<p>Set it to <code>yes</code> when adding what you know is the last round, and back to <code>no</code> if the answers open new questions. A form made before this field existed has no <code>completed:</code> line: <code>list</code> reads that as <code>no</code>, and <code>set</code> adds the line.</p>
 <h2 id="answering-a-form"><a class="header" href="#answering-a-form">Answering a form</a></h2>
-<p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>.</p>
+<p>Answering is the user’s part, done by hand in the form file: tick one box (<code>- [x]</code>), or write your answer after <code>Other:</code>, on the same line or below it.</p>
 <h2 id="rig-form-list"><a class="header" href="#rig-form-list">rig form list</a></h2>
 <p>The <code>list</code> subcommand lists forms and their status:</p>
 <pre><code class="language-text">$ rig form list
@@ -755,15 +807,16 @@ login-method  waiting (0/1 answered)
 <tbody>
 <tr><td><code>answered, complete</code></td><td>Every question is answered and <code>completed: yes</code>: the agent applies the answers and deletes the form</td></tr>
 <tr><td><code>answered, more questions coming</code></td><td>Every question is answered and <code>completed: no</code>: the agent adds the next round</td></tr>
+<tr><td><code>answered (&lt;problem&gt;)</code></td><td>Every question is answered, but the frontmatter is broken or <code>completed:</code> is not <code>yes</code> or <code>no</code>: fix it by hand</td></tr>
 <tr><td><code>waiting (n/m answered)</code></td><td>Some questions are not answered</td></tr>
 <tr><td><code>empty</code></td><td>No questions yet</td></tr>
 </tbody>
 </table>
 </div>
-<p>A question is answered when it has a ticked box or text after <code>Other:</code>.</p>
-<p>Agents run this at the start of every session and handle answered forms first: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was <code>answered</code> becomes <code>waiting</code> again when the next round is added.</p>
+<p>A question is answered when it has a ticked box, or text after <code>Other:</code> or below it.</p>
+<p>Agents run this at the start of every session and handle answered forms before they build anything: start the next round if the answers open new questions, otherwise apply them and delete the form. A form that was <code>answered</code> becomes <code>waiting</code> again when the next round is added.</p>
 <h2 id="rig-form-delete"><a class="header" href="#rig-form-delete">rig form delete</a></h2>
-<p>The <code>delete</code> subcommand deletes a form and removes its name from <code>blocked_by</code> in every issue:</p>
+<p>The <code>delete</code> subcommand deletes a form and removes its name from <code>blocked_by</code> in every open issue. An issue with broken frontmatter is skipped with a warning:</p>
 <pre><code class="language-bash">rig form delete login-method
 # Deleted forms/login-method.md
 # Unblocked issues/todo/i-0gh6.md
@@ -798,7 +851,7 @@ login-method  waiting (0/1 answered)
 <pre><code class="language-text">$ rig note list
 drafts/auth-flow  Auth flow - How login works today.
 </code></pre>
-<p>It shows <code>&lt;folder&gt;/&lt;name&gt;</code>, then <code>title - summary</code> from the frontmatter.</p>
+<p>It shows <code>&lt;folder&gt;/&lt;name&gt;</code>, then <code>title - summary</code> from the frontmatter. A note with neither shows <code>(no title or summary)</code>; one with broken frontmatter shows the problem.</p>
 <h4 id="--resources---drafts---permanent"><a class="header" href="#--resources---drafts---permanent"><code>--resources</code>, <code>--drafts</code>, <code>--permanent</code></a></h4>
 <p>Lists only the notes in that folder. Without flags, <code>list</code> shows all three folders; the flags can be combined.</p>
 <h2 id="rig-note-draft--resource"><a class="header" href="#rig-note-draft--resource">rig note draft / resource</a></h2>
@@ -812,7 +865,7 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
 <pre><code class="language-bash">rig note promote auth-flow
 # Promoted auth-flow to notes/permanent/
 </code></pre>
-<p>It fails if there is no such draft, or if <code>notes/permanent/</code> already has a note with that name.</p>
+<p>It fails if there is no such draft, if <code>notes/permanent/</code> already has a note with that name, or if the draft’s frontmatter does not parse (an unquoted <code>:</code> in a value is the usual cause).</p>
 <h2 id="rig-note-delete"><a class="header" href="#rig-note-delete">rig note delete</a></h2>
 <p>The <code>delete</code> subcommand deletes a note:</p>
 <pre><code class="language-bash">rig note delete auth-flow
@@ -823,18 +876,52 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
 <p>It searches all three folders. After deleting, it lists every <code>.md</code> file in <code>.project/</code> that still links to the note (<code>[[name]]</code>, <code>[[name|text]]</code> or <code>[[name#heading]]</code>), so the links can be fixed. If the name exists in more than one folder, it refuses; delete one by hand.</p>
 <p>The format of a note file is described in <a href="#note">Note</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="the-project-command"><a class="header" href="#the-project-command">The project command</a></h1>
+<p><code>PROJECT.md</code> is where a project starts. The user writes it, and the roadmap, the issues and the empty <code>spec/</code> files take shape from it. The <code>project</code> command tells an agent whether <code>PROJECT.md</code> changed since it was last applied:</p>
+<ul>
+<li><a href="#rig-project-status"><code>rig project status</code></a> — Says whether <code>PROJECT.md</code> is in sync.</li>
+<li><a href="#rig-project-sync"><code>rig project sync</code></a> — Marks the current <code>PROJECT.md</code> as applied.</li>
+</ul>
+<h2 id="rig-project-status"><a class="header" href="#rig-project-status">rig project status</a></h2>
+<p>The <code>status</code> subcommand prints one of three lines:</p>
+<pre><code class="language-text">$ rig project status
+PROJECT.md: changed since the last sync
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Line</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>PROJECT.md: never synced</code></td><td>No sync yet: the whole file is new to the roadmap and issues.</td></tr>
+<tr><td><code>PROJECT.md: in sync</code></td><td>The file is the same as at the last sync.</td></tr>
+<tr><td><code>PROJECT.md: changed since the last sync</code></td><td>The user changed it. It says that it changed, not what changed.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Both subcommands fail, and write nothing, when <code>PROJECT.md</code> is missing or <code>config.yaml</code> is not valid YAML.</p>
+<p>Line endings are not a change, so a git checkout that turns <code>\n</code> into <code>\r\n</code> keeps it in sync.</p>
+<h2 id="rig-project-sync"><a class="header" href="#rig-project-sync">rig project sync</a></h2>
+<p>The <code>sync</code> subcommand records the current <code>PROJECT.md</code> as applied:</p>
+<pre><code class="language-bash">rig project sync
+# Synced PROJECT.md
+</code></pre>
+<p>It writes a hash of the file to <code>project_synced:</code> in <a href="#configyaml"><code>config.yaml</code></a>. Agents run it after the roadmap, issues and forms have been updated from <code>PROJECT.md</code>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="output-and-exit-codes"><a class="header" href="#output-and-exit-codes">Output and exit codes</a></h1>
 <p>Every <code>rig</code> command reports in the same way:</p>
 <ul>
 <li><strong>Success:</strong> one short line per change on stdout, exit code <code>0</code>.</li>
 <li><strong>Error:</strong> <code>rig: &lt;message&gt;</code> on stderr, exit code <code>1</code>. Bad input is rejected before any file is written.</li>
+<li><strong>Warning:</strong> <code>rig: warning: &lt;message&gt;</code> on stderr. The command still did its work, so the exit code stays <code>0</code>. It names what was left out, like an issue file that <code>rig form delete</code> could not read.</li>
 <li><strong>Wrong usage</strong> (no command, unknown command, missing argument, bad value): clap’s message, with a suggestion for a mistyped command, exit code <code>2</code>.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="format"><a class="header" href="#format">Format</a></h1>
-<p>In this section you will learn about the files in a workspace. The CLI writes these formats and reads them back, so keep the marked parts intact when you edit them by hand.</p>
+<p>In this section you will learn about the files in a workspace. The CLI writes these formats, except the spec, and reads them back, so keep the marked parts intact when you edit them by hand.</p>
 <ul>
 <li><strong><a href="#configyaml">config.yaml</a></strong> — the workspace settings</li>
+<li><strong><a href="#spec">Spec</a></strong> — the layout of the files in <code>spec/</code></li>
 <li><strong><a href="#issue">Issue</a></strong> — the frontmatter and sections of an issue file</li>
 <li><strong><a href="#note">Note</a></strong> — the frontmatter of a note file</li>
 <li><strong><a href="#form">Form</a></strong> — the layout of a form and its questions</li>
@@ -847,12 +934,76 @@ rig note resource oauth-rfc-6749   # notes/resources/oauth-rfc-6749.md
 <pre><code class="language-yaml">version: 0.0.1
 
 project:
-  name: "my-app"        # the folder name at init time
+  name: "my-app"
 
 agent_files:
   - AGENTS.md
 </code></pre>
-<p>Every command except <code>init</code> and <code>new</code> needs this file; a <code>.project/</code> without it is reported as broken (see <a href="#how-commands-find-the-workspace">how commands find the workspace</a>).</p>
+<ul>
+<li><code>name:</code> is the folder’s name at the time of <code>init</code>.</li>
+<li><code>agent_files:</code> lists the agent files chosen at <code>init</code>; <code>[]</code> for none.</li>
+</ul>
+<p><code>project_synced:</code> is added by <a href="#rig-project-sync"><code>rig project sync</code></a>: the hash of <code>PROJECT.md</code> when it was last applied. Leave it to the CLI.</p>
+<p>Every command except <code>init</code>, <code>new</code>, <code>skill</code> and <code>docs</code> needs this file; a <code>.project/</code> without it is reported as broken (see <a href="#how-commands-find-the-workspace">how commands find the workspace</a>). Only <code>rig project</code> reads what is in it, and reports invalid YAML; the other commands only check that the file is there.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="spec"><a class="header" href="#spec">Spec</a></h1>
+<p><code>spec/</code> holds the project’s rules: how it looks, how it is built and what it does. <a href="#the-init-command"><code>rig init</code></a> creates the general files empty. No command writes, reads or checks them, so the layout on this page is a convention, not a requirement.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Folder</th><th>General files</th><th>Holds</th></tr>
+</thead>
+<tbody>
+<tr><td><code>design/</code></td><td><code>DESIGN.md</code>, <code>MODEL.md</code></td><td>The visual rules; the design tokens and components</td></tr>
+<tr><td><code>architecture/</code></td><td><code>ARCHITECTURE.md</code>, <code>CONVENTIONS.md</code>, <code>MODEL.md</code></td><td>The modules and tech stack; the coding rules and commands; the data structures</td></tr>
+<tr><td><code>behavior/</code></td><td><code>BEHAVIOR.md</code>, <code>MODEL.md</code></td><td>What users can do and see; the things they deal with and their states</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each folder also has <code>areas/</code>. <code>areas/&lt;area&gt;.md</code> holds only what differs from the general file for one product area, like <code>auth</code>. The same area name is used in all three folders and in the <code>area</code> field of <a href="#issue">issues</a>.</p>
+<h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
+<p>A spec file has no frontmatter. It has one <code>#</code> title, one <code>##</code> heading for each feature or topic, and one bullet for each rule:</p>
+<pre><code class="language-markdown"># Behavior
+
+## Add a link
+
+`shorty add &lt;url&gt;` saves the link and prints its code.
+
+- The link must start with `http://` or `https://`. Anything else shows `Not a link` and saves nothing.
+- Adding the same link again gives it another code. Both codes work.
+
+## Open a code
+
+- A code that was never given out shows `Unknown code`.
+- A link works for 30 days, because old codes are given out again.
+</code></pre>
+<p><code>CONVENTIONS.md</code> starts with the commands:</p>
+<pre><code class="language-markdown"># Conventions
+
+## Commands
+
+- Test: `python -m unittest`
+- There is no build step and no linter.
+</code></pre>
+<p>A <code>MODEL.md</code> has one <code>##</code> heading for each thing it describes. A table suits its states or fields:</p>
+<pre><code class="language-markdown"># Behavior model
+
+## Link
+
+| State | Meaning | Moves on when |
+|---|---|---|
+| Active | `open` prints the link | 30 days have passed: it becomes expired |
+| Expired | `open` shows `This link has expired` | Never |
+</code></pre>
+<h2 id="rules-1"><a class="header" href="#rules-1">Rules</a></h2>
+<ul>
+<li>Each rule holds and can be checked. Quote limits, messages and commands exactly.</li>
+<li>Leave out code, function names and file paths of the source: they change with every refactor.</li>
+<li>Leave out project history and issue, form or roadmap IDs, and link only to other <code>spec/</code> files. The files can then be copied to another project.</li>
+<li>Add <code>because ...</code> only when someone could otherwise undo the rule.</li>
+<li>Leave a file empty when there is nothing to say. An empty file sets no rules.</li>
+</ul>
+<p><code>rig skill spec-write</code> tells an agent how to write these files from existing code.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="issue"><a class="header" href="#issue">Issue</a></h1>
 <p>An issue file starts with this frontmatter:</p>
@@ -888,9 +1039,8 @@ duplicate_of: null
 </tbody>
 </table>
 </div>
-<p>Issues pulled from GitHub also have <code>milestone</code>, <code>assignees</code>, <code>updated_at</code>, <code>closed_at</code> and <code>github</code> (the GitHub issue number). Local issues leave them out.</p>
 <ul>
-<li>Keep <code>blocked_by</code> and <code>labels</code> as one-line lists (<code>[a, b]</code>); <code>rig form delete</code> edits them in that form.</li>
+<li><code>blocked_by</code> and <code>labels</code> are one-line lists (<code>[a, b]</code>). A list written by hand over several lines works too; it becomes one line when a command changes it.</li>
 </ul>
 <h2 id="sections"><a class="header" href="#sections">Sections</a></h2>
 <p>The body sections depend on the type:</p>
@@ -1006,7 +1156,8 @@ One line on what the feature is.
 <li>the <code>**Field:** value</code> lines, each starting at the beginning of its line;</li>
 <li>the <code>- [ ] name</code> milestone lines.</li>
 </ul>
-<p><code>Status</code> and <code>Issues</code> are written by the CLI; do not edit them.</p>
+<p>Do not put example headings in a code block: <code>rig map</code> reads every line that starts like a phase or feature heading.</p>
+<p><code>Status</code> is written by the CLI; do not edit it. <code>Issues</code> is not filled in yet and stays <code>None</code> (see <a href="#not-available-yet">Not available yet</a>).</p>
 <p>How the roadmap is changed from the command line is described in <a href="#the-map-command">the map command</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="names-and-ids"><a class="header" href="#names-and-ids">Names and IDs</a></h1>
@@ -1017,10 +1168,10 @@ One line on what the feature is.
 </thead>
 <tbody>
 <tr><td>Issue</td><td><code>i-</code> and 4 random characters from <code>a-z0-9</code>, like <code>i-g3js</code></td><td>Given by the CLI. Link by ID, never by path: the file moves between folders</td></tr>
-<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional. No <code>/</code>, <code>\</code> or <code>:</code>, no leading <code>.</code>. Unique across <code>notes/</code> and <code>forms/</code></td></tr>
+<tr><td>Note, form</td><td>The file name</td><td>Plain file name, <code>.md</code> optional, spaces around it trimmed (<code>"name .md"</code> is <code>name</code>). Not empty; no leading or trailing <code>.</code>; none of <code>/ \ : * ? " &lt; &gt; | # [ ]</code>; not a name Windows reserves, like <code>con</code> or <code>nul</code>. Unique across <code>notes/</code> and <code>forms/</code>. Where the disk ignores letter case, as on Windows and macOS, <code>Login</code> finds <code>login</code>. A form cannot be named like an issue ID, such as <code>i-ab12</code></td></tr>
 <tr><td>Phase</td><td><code>1</code>, <code>2</code>…</td><td>Given by the CLI, never changes</td></tr>
 <tr><td>Feature</td><td><code>&lt;phase&gt;.&lt;n&gt;</code>, like <code>2.1</code></td><td>Given by the CLI, never changes</td></tr>
-<tr><td>Milestone</td><td>Its name</td><td>Unique after trimming spaces</td></tr>
+<tr><td>Milestone</td><td>Its name</td><td>Unique after trimming spaces. Case counts: <code>MVP</code> and <code>mvp</code> are two milestones</td></tr>
 </tbody>
 </table>
 </div>
@@ -1031,8 +1182,8 @@ One line on what the feature is.
 <tr><th>Value</th><th>Rule</th></tr>
 </thead>
 <tbody>
-<tr><td>Issue title, author, label, area; archive reason</td><td>One line, not empty (<code>--area ""</code> clears the area)</td></tr>
-<tr><td>Roadmap names, descriptions, goals; milestone names</td><td>One line, not empty, not starting with <code>#</code>; trimmed</td></tr>
+<tr><td>Issue title, author, label, area; archive and reject reason</td><td>One line, not empty; trimmed (<code>--area=</code> clears the area)</td></tr>
+<tr><td>Roadmap names, descriptions, goals; milestone names</td><td>One line, not empty, not starting with <code>#</code> or <code>**&lt;field&gt;:**</code>; trimmed. A milestone cannot be named <code>None</code>, in any letter case</td></tr>
 <tr><td>Form question and choices (<code>add</code>, <code>edit</code>); form author</td><td>One line, not empty; trimmed</td></tr>
 <tr><td>Form context</td><td>Not empty; may span lines; no line starts with <code>#</code></td></tr>
 <tr><td>Issue comment</td><td>Not empty; may span lines</td></tr>
@@ -1043,19 +1194,15 @@ One line on what the feature is.
 <h1 id="not-available-yet"><a class="header" href="#not-available-yet">Not available yet</a></h1>
 <p>These commands are planned, but not in <code>rig</code> 0.1.0 yet:</p>
 <ul>
-<li><strong>Interactive <code>rig init</code> / <code>rig new</code></strong> — Ask, like Vite or npm project creation, which agents are used (fills <code>agent_files</code> and writes the rigid block into each agent’s file, e.g. <code>AGENTS.md</code>, <code>CLAUDE.md</code>) and other setup choices. Flags such as <code>--agent</code> and <code>--yes</code> skip the questions for scripts and agents.</li>
 <li><strong><code>rig doctor</code></strong> — Check the installation and workspace health.</li>
 <li><strong><code>rig update</code></strong> — Update <code>rig</code>.</li>
 <li><strong><code>rig restore</code></strong> — Repair a broken <code>.project/</code>, such as a missing <code>config.yaml</code>.</li>
 <li><strong><code>rig check</code></strong> — Report format errors, duplicate note names and broken <code>[[links]]</code>.</li>
 <li><strong><code>rig tidy &lt;file&gt;</code></strong> — Bring hand-edited files back to the structured format.</li>
 <li><strong>Roadmap <code>Issues</code> line</strong> — Fill a feature’s <code>**Issues:**</code> line from the issues linked with <code>--feature</code>.</li>
-<li><strong><code>rig note import &lt;url|file&gt;</code></strong> — Import web pages, PDFs, files or pasted text into <code>notes/resources/</code>.</li>
-<li><strong><code>rig pull</code></strong> — Pull issues from GitHub.</li>
+<li><strong><code>rig pull</code></strong> — Pull issues from GitHub. They will also have <code>milestone</code>, <code>assignees</code>, <code>updated_at</code>, <code>closed_at</code> and <code>github</code> (the GitHub issue number).</li>
 <li><strong><code>rig spec import &lt;path&gt;</code></strong> — Copy spec files from another project.</li>
 </ul>
-<hr>
-<p><em><strong>Note:</strong></em> <em>The <code>rigid</code> skill already mentions <code>rig note import</code> and <code>rig check</code>; they fail until they are built.</em></p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="for-developers"><a class="header" href="#for-developers">For developers</a></h1>
 <p>This chapter is for people who want to work on <code>rig</code> itself. The crate is <code>app/rigid-cli</code> (package <code>rigid-cli</code>, binary <code>rig</code>).</p>
@@ -1066,7 +1213,7 @@ cargo test                  # unit tests + integration tests in tests/cli.rs
 cargo fmt --check           # formatting (rustfmt.toml)
 cargo clippy --all-targets  # lints
 </code></pre>
-<h2 id="layout"><a class="header" href="#layout">Layout</a></h2>
+<h2 id="layout-1"><a class="header" href="#layout-1">Layout</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -1101,7 +1248,7 @@ cargo clippy --all-targets  # lints
 </ol>
 <h2 id="rules-the-code-keeps"><a class="header" href="#rules-the-code-keeps">Rules the code keeps</a></h2>
 <ul>
-<li>Files are created with <code>create_new</code>, so existing files are never overwritten. Only the rigid block inside <code>AGENTS.md</code> is rewritten, between its markers.</li>
+<li>Files are created with <code>create_new</code>, so existing files are never overwritten. Only the rigid block inside the chosen agent files is rewritten, between its markers.</li>
 <li>Changes rewrite only the lines they touch; hand-written text stays.</li>
 <li>Templates are normalized to <code>\n</code> line endings, so Windows checkouts produce the same files.</li>
 </ul>

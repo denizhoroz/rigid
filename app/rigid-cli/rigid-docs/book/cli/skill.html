@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "../searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-ea2eccf7.js"></script>
+        <script src="../toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
 <p>With no topic, it prints the entry skill, <code>rigid</code>: how to work in a rigid workspace.</p>
 <p>Skills are compiled into the binary, so they always match the installed version’s commands, and updating <code>rig</code> updates them. Nothing is written into the project. The skill’s text is printed without its frontmatter.</p>
 <p>Skills point agents to <a href="docs.html"><code>rig docs</code></a> for the full rules of each command.</p>
-<p><code>skill</code> works in any folder, even before <code>rig init</code>. The rigid block that <a href="init.html"><code>rig init</code></a> writes into <code>AGENTS.md</code> points agents to it: “Run <code>rig skill</code> at the start of every session and follow it.”</p>
+<p><code>skill</code> works in any folder, even before <code>rig init</code>. The rigid block that <a href="init.html"><code>rig init</code></a> writes into <code>AGENTS.md</code> or <code>CLAUDE.md</code> points agents to it: “Run <code>rig skill</code> at the start of every session and follow it.”</p>
 <h4 id="specify-a-topic"><a class="header" href="#specify-a-topic">Specify a topic</a></h4>
 <p>Pass a topic to print one skill. The <code>rigid-</code> prefix is optional:</p>
 <pre><code class="language-bash">rig skill rigid-issues
@@ -191,11 +191,29 @@ rig skill issues
 <h4 id="--list"><a class="header" href="#--list"><code>--list</code></a></h4>
 <p>When you use the <code>--list</code> flag, <code>rig</code> prints every skill with what it is for:</p>
 <pre><code class="language-text">$ rig skill --list
-rigid  Work in a project that has a .project/ workspace managed by the rig CLI. Use at the start of every session…
+rigid                Use when starting a session in a project that has a `.project/` workspace managed by the rig CLI, and whenever planning, building, reviewing or documenting work in it.
+rigid-project        Use when `rig project status` says `never synced` or `changed since the last sync`, or when the user asks to plan the project from `.project/PROJECT.md`.
 </code></pre>
-<p>Giving a topic together with <code>--list</code> is a usage error.</p>
+<p>Each description is printed whole, on one line. Giving a topic together with <code>--list</code> is a usage error.</p>
 <h4 id="available-skills"><a class="header" href="#available-skills">Available skills</a></h4>
-<p>The current skill is <code>rigid</code> (the entry skill). <code>rigid-notes</code>, <code>rigid-forms</code>, <code>rigid-issues</code> and <code>rigid-spec</code> are planned.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Skill</th><th>For</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rigid</code></td><td>The entry skill: the order of work and the rules</td></tr>
+<tr><td><code>rigid-project</code></td><td>Shaping the roadmap, issues and empty spec files from <code>PROJECT.md</code>, and applying its changes</td></tr>
+<tr><td><code>rigid-roadmap</code></td><td>Planning phases, features and milestones, and keeping their status true</td></tr>
+<tr><td><code>rigid-issues</code></td><td>Creating issues</td></tr>
+<tr><td><code>rigid-issues-manage</code></td><td>Moving issues through the stages</td></tr>
+<tr><td><code>rigid-forms</code></td><td>Asking the user for decisions</td></tr>
+<tr><td><code>rigid-notes</code></td><td>Collecting research into <code>notes/resources/</code></td></tr>
+<tr><td><code>rigid-spec-write</code></td><td>Writing <code>spec/</code> from existing code</td></tr>
+<tr><td><code>rigid-spec-apply</code></td><td>Bringing existing code in line with <code>spec/</code></td></tr>
+</tbody>
+</table>
+</div>
 
                     </main>
 

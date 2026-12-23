@@ -27,7 +27,11 @@ pub fn find() -> io::Result<PathBuf> {
     if !project.join("config.yaml").is_file() {
         return Err(io::Error::new(
             ErrorKind::NotFound,
-            format!("{} is broken: no config.yaml found", project.display()),
+            format!(
+                "{} is broken: no config.yaml found; restore it, or write it by hand as \
+                 `rig docs format/config` shows",
+                project.display()
+            ),
         ));
     }
     Ok(project)
@@ -127,8 +131,12 @@ pub fn is_issue_id(name: &str) -> bool {
 }
 
 /// Reads the YAML frontmatter between the leading `---` lines. A file without frontmatter
-/// gives the default; one whose `---` is never closed is an error.
+/// gives the default; one whose `---` is never closed is an error, and so is one with a byte
+/// order mark, which hides the first `---`.
 pub fn frontmatter<T: DeserializeOwned + Default>(text: &str) -> Result<T, String> {
+    if text.starts_with('\u{feff}') {
+        return Err("the file starts with a byte order mark; save it as UTF-8 without BOM".into());
+    }
     let Some(rest) = text
         .strip_prefix("---\n")
         .or_else(|| text.strip_prefix("---\r\n"))
@@ -161,6 +169,22 @@ pub fn md_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
     }
     files.sort();
     Ok(files)
+}
+
+/// Finds `<name>.md` in `dir`, with its name as it is on disk: Windows and macOS also find
+/// `login.md` as `LOGIN.md`, but `blocked_by` and `[[name]]` links need the real name.
+pub fn find_md(dir: &Path, name: &str) -> io::Result<Option<PathBuf>> {
+    let path = dir.join(format!("{name}.md"));
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let files = md_files(dir)?;
+    let same = |file: &&PathBuf| stem(file).to_lowercase() == name.to_lowercase();
+    // The exact name first: a disk that tells cases apart can have both.
+    if files.contains(&path) {
+        return Ok(Some(path));
+    }
+    Ok(Some(files.iter().find(same).cloned().unwrap_or(path)))
 }
 
 /// Returns the `.md` files in `dir` and all its subfolders, sorted. A missing folder has none.

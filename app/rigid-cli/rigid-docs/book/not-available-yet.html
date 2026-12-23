@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c64e7bb5.js";
+            window.path_to_searchindex_js = "searchindex-0bc6df12.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-ea2eccf7.js"></script>
+        <script src="toc-300633a8.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,19 +177,15 @@
                         <h1 id="not-available-yet"><a class="header" href="#not-available-yet">Not available yet</a></h1>
 <p>These commands are planned, but not in <code>rig</code> 0.1.0 yet:</p>
 <ul>
-<li><strong>Interactive <code>rig init</code> / <code>rig new</code></strong> — Ask, like Vite or npm project creation, which agents are used (fills <code>agent_files</code> and writes the rigid block into each agent’s file, e.g. <code>AGENTS.md</code>, <code>CLAUDE.md</code>) and other setup choices. Flags such as <code>--agent</code> and <code>--yes</code> skip the questions for scripts and agents.</li>
 <li><strong><code>rig doctor</code></strong> — Check the installation and workspace health.</li>
 <li><strong><code>rig update</code></strong> — Update <code>rig</code>.</li>
 <li><strong><code>rig restore</code></strong> — Repair a broken <code>.project/</code>, such as a missing <code>config.yaml</code>.</li>
 <li><strong><code>rig check</code></strong> — Report format errors, duplicate note names and broken <code>[[links]]</code>.</li>
 <li><strong><code>rig tidy &lt;file&gt;</code></strong> — Bring hand-edited files back to the structured format.</li>
 <li><strong>Roadmap <code>Issues</code> line</strong> — Fill a feature’s <code>**Issues:**</code> line from the issues linked with <code>--feature</code>.</li>
-<li><strong><code>rig note import &lt;url|file&gt;</code></strong> — Import web pages, PDFs, files or pasted text into <code>notes/resources/</code>.</li>
-<li><strong><code>rig pull</code></strong> — Pull issues from GitHub.</li>
+<li><strong><code>rig pull</code></strong> — Pull issues from GitHub. They will also have <code>milestone</code>, <code>assignees</code>, <code>updated_at</code>, <code>closed_at</code> and <code>github</code> (the GitHub issue number).</li>
 <li><strong><code>rig spec import &lt;path&gt;</code></strong> — Copy spec files from another project.</li>
 </ul>
-<hr>
-<p><em><strong>Note:</strong></em> <em>The <code>rigid</code> skill already mentions <code>rig note import</code> and <code>rig check</code>; they fail until they are built.</em></p>
 
                     </main>
 

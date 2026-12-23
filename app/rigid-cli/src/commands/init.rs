@@ -179,16 +179,35 @@ pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
         ),
         _ => e,
     })?;
-    for dir in DIRS {
-        fs::create_dir_all(root.join(dir))?;
-    }
-
     let mut created = Created {
         files: 0,
         skipped: 0,
         agents: Vec::new(),
     };
     let agent_files: Vec<&str> = agents.iter().map(|f| f.file()).collect();
+    // Before the rest, because these can be files the user already has: when one cannot be
+    // read or written, `.project/` is still empty and goes away again, so init can be rerun.
+    for &file in &agent_files {
+        let what = write_agent_block(&root.join(file)).map_err(|e| {
+            let _ = fs::remove_dir(root.join(".project"));
+            io::Error::new(
+                e.kind(),
+                format!(
+                    "cannot add the rigid block to {file}: {e}; no .project/ was created. \
+                     {file} must be UTF-8 text and not read-only"
+                ),
+            )
+        })?;
+        match what {
+            AgentsMd::Created => created.files += 1,
+            AgentsMd::Unchanged | AgentsMd::Broken => created.skipped += 1,
+            AgentsMd::Added | AgentsMd::Replaced => {}
+        }
+        created.agents.push((file, what));
+    }
+    for dir in DIRS {
+        fs::create_dir_all(root.join(dir))?;
+    }
     // The project is named after its folder.
     let name = root
         .file_name()
@@ -208,15 +227,6 @@ pub fn create(root: &Path, agents: &[AgentFile]) -> io::Result<Created> {
             .open(root.join(file))?
             .write_all(text.as_bytes())?;
         created.files += 1;
-    }
-    for file in agent_files {
-        let what = write_agent_block(&root.join(file))?;
-        match what {
-            AgentsMd::Created => created.files += 1,
-            AgentsMd::Unchanged | AgentsMd::Broken => created.skipped += 1,
-            AgentsMd::Added | AgentsMd::Replaced => {}
-        }
-        created.agents.push((file, what));
     }
     Ok(created)
 }

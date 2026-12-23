@@ -1,0 +1,8 @@
+version: 0.0.1
+
+project:
+  name: "small-fixes"
+
+agent_files:
+  - AGENTS.md
+project_synced: "e525e2295cccd60f"

@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "habits"
+version = "0.1.0"
+description = "A command-line habit tracker"
+
+[project.scripts]
+habits = "habits:main"
+
+[tool.setuptools]
+py-modules = ["habits"]

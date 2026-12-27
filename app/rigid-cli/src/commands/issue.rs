@@ -22,10 +22,14 @@ pub(super) const OPEN: &[IssueStatus] = &[
     IssueStatus::InReview,
 ];
 
+/// The most characters an issue's `name:` may have, so it stays a name and not a second title.
+const MAX_NAME: usize = 30;
+
 /// The frontmatter fields the issue commands read.
 #[derive(Deserialize, Default)]
 #[serde(default)]
 struct Meta {
+    name: Option<String>,
     title: Option<String>,
     #[serde(rename = "type")]
     kind: Option<String>,
@@ -95,6 +99,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             }
             let nothing = title.is_none()
                 && priority.is_none()
+                && fields.name.is_none()
                 && fields.area.is_none()
                 && fields.parent.is_none()
                 && fields.feature.is_none()
@@ -181,7 +186,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
     Ok(())
 }
 
-/// Prints one line per issue: ID, status, type, priority, title, and then its roadmap feature
+/// Prints one line per issue: ID, status, type, priority, `name: title`, and then its roadmap feature
 /// and blockers. The oldest issue of each status comes first.
 fn list(
     project: &Path,
@@ -208,8 +213,9 @@ fn list(
                     {
                         continue;
                     }
+                    let short = meta.name.map(|n| format!("{n}: ")).unwrap_or_default();
                     let mut row = format!(
-                        "{:<7}  {:<6}  {}",
+                        "{:<7}  {:<6}  {short}{}",
                         meta.kind.unwrap_or_default(),
                         meta.priority.unwrap_or_default(),
                         meta.title.as_deref().unwrap_or("(no title)")
@@ -357,6 +363,18 @@ fn relocate(project: &Path, id: &str, path: &Path, to: IssueStatus) -> io::Resul
 
 /// Writes the optional fields shared by `new` and `set` into the frontmatter.
 fn apply(project: &Path, id: &str, mut text: String, fields: &IssueFields) -> io::Result<String> {
+    if let Some(short) = &fields.name {
+        let short = short.trim();
+        if !short.is_empty() {
+            one_line("name", short)?;
+        }
+        if short.chars().count() > MAX_NAME {
+            return Err(invalid(format!(
+                "the name must have at most {MAX_NAME} characters; the title holds the rest"
+            )));
+        }
+        text = set_field(&text, "name", &or_null(templater::yaml(short.to_string())))?;
+    }
     if let Some(area) = &fields.area {
         let area = area.trim();
         if !area.is_empty() {

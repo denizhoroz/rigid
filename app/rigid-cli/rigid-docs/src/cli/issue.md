@@ -35,11 +35,15 @@ any open state → archived  (rig issue archive)
 The `new` subcommand creates an issue in `backlog/`. The CLI picks the ID and prints it:
 
 ```bash
-rig issue new "Add login" --type feature --author agent --priority high --label auth ui
+rig issue new "Add login" --name "Login" --type feature --author agent --priority high --label auth ui
 # Created i-0gh6 in issues/backlog/
 ```
 
 Put the title first: `--label` and `--blocked-by` take every value that follows them.
+
+#### `--name`
+
+A very short name, 2 to 4 words and up to 30 characters, so people recognize the issue at a glance. `rig issue list` shows it before the title.
 
 #### `--type`
 
@@ -79,11 +83,11 @@ The `list` subcommand lists issues:
 
 ```text
 $ rig issue list
-i-0gh6  backlog      feature  medium  Add login
-i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
+i-0gh6  backlog      feature  medium  Login: Add login
+i-a6f3  backlog      feature  medium  Signup: Add signup  [feature 1.2; blocked by i-0gh6]
 ```
 
-The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.
+The columns are ID, status, type, priority, and the name and title as `<name>: <title>`. An issue with no name shows only its title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.
 
 A file that cannot be read or has broken frontmatter is always listed, with the problem, even when `--type` or `--label` is given; `--status` still picks the folder. So is any other `.md` file in a status folder, like a `README.md`. Broken means no frontmatter, invalid YAML, a `---` that is never closed, a byte order mark (BOM) at the start of the file, or a `type` or `priority` that is missing or that no command would write. A command that is given such an issue refuses it.
 
@@ -110,10 +114,10 @@ rig issue set i-0gh6 --label          # clears the labels
 rig issue set i-0gh6 --area=          # clears the area
 ```
 
-It takes `--title`, `--priority`, and the same `--area`, `--parent`, `--feature`, `--blocked-by` and `--label` flags as [`new`](#rig-issue-new). At least one flag is needed.
+It takes `--title`, `--priority`, and the same `--name`, `--area`, `--parent`, `--feature`, `--blocked-by` and `--label` flags as [`new`](#rig-issue-new). At least one flag is needed.
 
 - List flags (`--blocked-by`, `--label`) replace the whole list. Given with no values, they clear it.
-- `--area=`, `--parent=` and `--feature=`, with nothing after the `=`, clear the field.
+- `--name=`, `--area=`, `--parent=` and `--feature=`, with nothing after the `=`, clear the field.
 - An issue cannot be its own parent or block itself, and no loop is allowed: `B` cannot get `A` as parent when `A` already has `B` above it, and `B` cannot be blocked by `A` when `A` already waits for `B`.
 - Repeated labels and blockers are written once.
 - Only the changed frontmatter values are rewritten; `# comments` on those lines and the body stay. When a list written as `- item` lines is replaced, comments on the item lines go with it.

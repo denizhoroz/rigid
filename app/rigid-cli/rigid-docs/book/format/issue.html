@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9e0a0947.js";
+            window.path_to_searchindex_js = "../searchindex-e70e4625.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-300633a8.js"></script>
@@ -178,6 +178,7 @@
 <p>An issue file starts with this frontmatter:</p>
 <pre><code class="language-markdown">---
 id: i-0gh6
+name: "Login"
 title: "Add login"
 type: feature
 labels: ["auth"]
@@ -197,6 +198,8 @@ duplicate_of: null
 <tr><th>Field</th><th>Value</th></tr>
 </thead>
 <tbody>
+<tr><td><code>name</code></td><td>Optional: a very short name for people, up to 30 characters</td></tr>
+<tr><td><code>title</code></td><td>One line that says what the issue is</td></tr>
 <tr><td><code>type</code></td><td><code>task</code>, <code>bug</code> or <code>feature</code></td></tr>
 <tr><td><code>priority</code></td><td><code>high</code>, <code>medium</code> or <code>low</code></td></tr>
 <tr><td><code>area</code></td><td>Optional: the spec area the issue touches</td></tr>
@@ -227,7 +230,12 @@ duplicate_of: null
 </tbody>
 </table>
 </div>
-<p>Every type then has: Out of scope, Plan, Review, Comments. Review has a <strong>Symptom / cause / fix</strong> line for bugs, so solved bugs can be found by search.</p>
+<p>Every type then has: Out of scope, Plan, Review, Comments.</p>
+<ul>
+<li><strong>Plan:</strong> written when the issue starts. One <code>- [ ]</code> line per step, ticked when it is done, with notes indented under their step.</li>
+<li><strong>Review:</strong> filled when the issue moves to <code>in-review/</code>: the files changed and how, how to verify it, what differs from the plan, and the <code>spec/</code> files changed. Bugs also have a <strong>Symptom / cause / fix</strong> line, so solved bugs can be found by search.</li>
+<li><strong>Comments:</strong> questions, review feedback and decisions, oldest first. <a href="../cli/issue.html#rig-issue-comment"><code>rig issue comment</code></a> adds one under <code>### &lt;author&gt; · &lt;time&gt;</code>.</li>
+</ul>
 
                     </main>
 

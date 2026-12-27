@@ -13,7 +13,7 @@ The output is a plan, not code: a roadmap phase and issues in `backlog/`. The us
 
 - Every non-empty file in `spec/`: the general files, `MODEL.md` and `areas/`.
 - `spec/architecture/CONVENTIONS.md` for the test, build and lint commands. If it has none, find them in the build files. Never invent one.
-- `rig map`, then `rig issue list`, `rig issue list --status completed` and `--status archived`, so you don't plan work that already exists.
+- `rig map`, then `rig issue list`, and a search of the `title:` and `name:` lines in `issues/completed/` and `issues/archived/` for each rule's key words, so you don't plan work that already exists.
 
 ## 2. Compare, area by area
 
@@ -55,4 +55,4 @@ Follow `rig skill issues` for every issue:
 
 ## When done
 
-Name the phase you added, the issues you created, by ID, and the forms that wait for answers. List what the code does that `spec/` does not mention, and offer to add it with `rig skill spec-write`.
+Name the phase you added, the issues you created, by ID, and the forms that wait for answers. List what the code does that `spec/` does not mention.

@@ -85,4 +85,4 @@ Status is `planned`, `in-progress` or `completed`. The CLI does not update it fr
 
 ## When done
 
-Name the next feature that is ready to split into issues.
+Name the phases, features and milestones you added or changed.

@@ -734,7 +734,9 @@ fn issue_lifecycle_new_set_move_comment_archive() {
     assert_ne!(a, b);
     let text = fs::read_to_string(issues.join(format!("backlog/{a}.md"))).unwrap();
     assert!(
-        text.contains(&format!("id: {a}\ntitle: \"Login: page\"\ntype: bug")),
+        text.contains(&format!(
+            "id: {a}\nname: null\ntitle: \"Login: page\"\ntype: bug"
+        )),
         "{text}"
     );
     assert!(text.contains("labels: [\"auth\", \"ui\"]\n"), "{text}");
@@ -1284,6 +1286,9 @@ fn skill_prints_the_built_in_skills_anywhere() {
         "the frontmatter is left out"
     );
     assert_eq!(ok(rig(&dir, &["skill", "rigid"])), entry);
+    // Read in every session: some tools cut output at about 4,000 characters.
+    assert!(entry.chars().count() < 4000, "{}", entry.chars().count());
+    assert!(!entry.contains("Read `.project/README.md`"), "{entry}");
 
     let list = ok(rig(&dir, &["skill", "--list"]));
     let first = list.lines().next().unwrap();
@@ -1921,6 +1926,36 @@ fn issue_list_shows_what_picking_the_next_issue_needs() {
 }
 
 #[test]
+fn issue_name_is_short_optional_and_listed_before_the_title() {
+    let dir = fresh_dir("issue-name");
+    ok(rig(&dir, &["init"]));
+    let id = new_task(&dir, &["--name", " Email: login "]);
+    let path = dir.join(format!(".project/issues/backlog/{id}.md"));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains("\nname: \"Email: login\"\n"), "{text}");
+    let list = || ok(rig(&dir, &["issue", "list"]));
+    assert!(list().contains("  Email: login: T"), "{}", list());
+
+    ok(rig(&dir, &["issue", "set", &id, "--name="]));
+    assert!(list().trim_end().ends_with("medium  T"), "{}", list());
+
+    // Issues made before the field existed have no `name:` line. Characters count, not bytes.
+    let text = fs::read_to_string(&path).unwrap();
+    fs::write(&path, text.replace("name: null\n", "")).unwrap();
+    assert!(list().trim_end().ends_with("medium  T"), "{}", list());
+    let longest = "ü".repeat(30);
+    ok(rig(&dir, &["issue", "set", &id, "--name", &longest]));
+    assert!(list().contains(&format!("{longest}: T")), "{}", list());
+
+    let too_long = "x".repeat(31);
+    for bad in [too_long.as_str(), "two\nlines"] {
+        let output = rig(&dir, &["issue", "set", &id, "--name", bad]);
+        assert!(!output.status.success(), "{bad:?} was accepted");
+    }
+    assert!(list().contains(&longest), "a refused name changes nothing");
+}
+
+#[test]
 fn issue_list_names_the_problem_of_every_file_it_cannot_use() {
     let dir = fresh_dir("issue-list-broken");
     ok(rig(&dir, &["init"]));
@@ -2242,4 +2277,25 @@ fn letter_case_hides_no_link_and_no_issue_id() {
     let form = ["form", "new", "I-AB12", "--context", "c", "--author", "a"];
     let stderr = failed(rig(&dir, &form));
     assert!(stderr.contains("looks like an issue ID"), "{stderr}");
+}
+
+#[test]
+fn a_new_issue_has_hints_only_where_its_creator_writes() {
+    let dir = fresh_dir("issue-hints");
+    ok(rig(&dir, &["init"]));
+    for kind in ["task", "bug", "feature"] {
+        let args = ["issue", "new", "T", "--type", kind, "--author", "a"];
+        let id = created_id(&ok(rig(&dir, &args)));
+        ok(rig(&dir, &["issue", "comment", &id, "hi", "--author", "a"]));
+        let path = dir.join(format!(".project/issues/backlog/{id}.md"));
+        let text = fs::read_to_string(path).unwrap();
+        let (filled, later) = text.split_once("\n\n## Plan\n").unwrap();
+        assert!(filled.contains("<!-- "), "{text}");
+        assert!(
+            later.starts_with("\n## Review\n\n- **Changes:**\n"),
+            "{text}"
+        );
+        assert!(later.contains(":**\n\n## Comments\n\n### a · "), "{text}");
+        assert!(!later.contains("<!--"), "{text}");
+    }
 }

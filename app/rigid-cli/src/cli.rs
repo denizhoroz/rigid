@@ -356,6 +356,9 @@ pub enum IssueCommand {
 /// Fields that `rig issue new` and `rig issue set` both take.
 #[derive(Args)]
 pub struct IssueFields {
+    /// Very short name for people, like "Email login", up to 30 characters. `--name=` clears it.
+    #[arg(long)]
+    pub name: Option<String>,
     /// Product area, like auth. `--area=` clears it.
     #[arg(long)]
     pub area: Option<String>,

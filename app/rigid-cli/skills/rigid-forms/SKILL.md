@@ -83,5 +83,5 @@ Only a form that is `answered, complete`:
    - What the product does, how it looks, how it is built: the matching file in `spec/`, even when it is empty. What the user sees and does goes in `behavior/BEHAVIOR.md`; a technology, service, storage or login method in `architecture/ARCHITECTURE.md`; how it looks in `design/DESIGN.md`. A rule for one area only goes in that folder's `areas/<area>.md`. Create no other file. Write it as a rule that can be checked, with no form or issue IDs. Add `because ...` only when someone could otherwise undo the rule; never a `Reason:` line.
    - Phases, features and milestones: `rig map`.
    - An issue in `backlog/`: edit its sections. An open issue past `backlog/`: `rig issue comment`.
-   - Existing code that the answer makes wrong: a `bug` issue in `backlog/` (`rig skill issues`). The answer decides the rule, not the work, so ask the user to approve the issue.
+   - Existing code that the answer makes wrong: a `bug` issue in `backlog/` (`rig skill issues`). The answer decides the rule, not the work, so the issue waits in `backlog/`.
 2. `rig form delete <name>`. This also removes the form from every issue's `blocked_by`.

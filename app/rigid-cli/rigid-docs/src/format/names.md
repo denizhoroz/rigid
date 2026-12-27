@@ -12,6 +12,7 @@
 
 | Value | Rule |
 |---|---|
+| Issue name | One line, up to 30 characters; trimmed (`--name=` clears it). Need not be unique: link by ID |
 | Issue title, author, label, area; archive and reject reason | One line, not empty; trimmed (`--area=` clears the area) |
 | Roadmap names, descriptions, goals; milestone names | One line, not empty, not starting with `#` or `**<field>:**`; trimmed. A milestone cannot be named `None`, in any letter case |
 | Form question and choices (`add`, `edit`); form author | One line, not empty; trimmed |

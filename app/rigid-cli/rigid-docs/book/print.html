@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9e0a0947.js";
+            window.path_to_searchindex_js = "searchindex-e70e4625.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-300633a8.js"></script>
@@ -248,7 +248,7 @@ rig map current 1
 </code></pre>
 <h2 id="tracking-work"><a class="header" href="#tracking-work">Tracking work</a></h2>
 <p>Create an issue for the feature, which is number 1.1 in the overview:</p>
-<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --feature 1.1 --label auth
+<pre><code class="language-bash">rig issue new "Add login" --name "Login" --type feature --author agent --feature 1.1 --label auth
 </code></pre>
 <p>The CLI prints the new issue’s ID. The ID is random, so yours will be different:</p>
 <pre><code class="language-text">Created i-0gh6 in issues/backlog/
@@ -589,10 +589,12 @@ any open state → archived  (rig issue archive)
 </ul>
 <h2 id="rig-issue-new"><a class="header" href="#rig-issue-new">rig issue new</a></h2>
 <p>The <code>new</code> subcommand creates an issue in <code>backlog/</code>. The CLI picks the ID and prints it:</p>
-<pre><code class="language-bash">rig issue new "Add login" --type feature --author agent --priority high --label auth ui
+<pre><code class="language-bash">rig issue new "Add login" --name "Login" --type feature --author agent --priority high --label auth ui
 # Created i-0gh6 in issues/backlog/
 </code></pre>
 <p>Put the title first: <code>--label</code> and <code>--blocked-by</code> take every value that follows them.</p>
+<h4 id="--name-2"><a class="header" href="#--name-2"><code>--name</code></a></h4>
+<p>A very short name, 2 to 4 words and up to 30 characters, so people recognize the issue at a glance. <code>rig issue list</code> shows it before the title.</p>
 <h4 id="--type"><a class="header" href="#--type"><code>--type</code></a></h4>
 <p>Required. <code>task</code>, <code>bug</code> or <code>feature</code>; it decides the sections of the issue (see <a href="#issue">the issue format</a>).</p>
 <h4 id="--author"><a class="header" href="#--author"><code>--author</code></a></h4>
@@ -612,10 +614,10 @@ any open state → archived  (rig issue archive)
 <h2 id="rig-issue-list"><a class="header" href="#rig-issue-list">rig issue list</a></h2>
 <p>The <code>list</code> subcommand lists issues:</p>
 <pre><code class="language-text">$ rig issue list
-i-0gh6  backlog      feature  medium  Add login
-i-a6f3  backlog      feature  medium  Add signup  [feature 1.2; blocked by i-0gh6]
+i-0gh6  backlog      feature  medium  Login: Add login
+i-a6f3  backlog      feature  medium  Signup: Add signup  [feature 1.2; blocked by i-0gh6]
 </code></pre>
-<p>The columns are ID, status, type, priority and title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
+<p>The columns are ID, status, type, priority, and the name and title as <code>&lt;name&gt;: &lt;title&gt;</code>. An issue with no name shows only its title. The roadmap feature and the blockers follow in brackets, if there are any. Within a status, the oldest issue comes first.</p>
 <p>A file that cannot be read or has broken frontmatter is always listed, with the problem, even when <code>--type</code> or <code>--label</code> is given; <code>--status</code> still picks the folder. So is any other <code>.md</code> file in a status folder, like a <code>README.md</code>. Broken means no frontmatter, invalid YAML, a <code>---</code> that is never closed, a byte order mark (BOM) at the start of the file, or a <code>type</code> or <code>priority</code> that is missing or that no command would write. A command that is given such an issue refuses it.</p>
 <h4 id="--status-2"><a class="header" href="#--status-2"><code>--status</code></a></h4>
 <p>Lists only issues with this status. With no <code>--status</code>, <code>list</code> shows <code>backlog</code>, <code>todo</code>, <code>in-progress</code> and <code>in-review</code>. Use <code>--status completed</code> or <code>--status archived</code> to see the record.</p>
@@ -630,10 +632,10 @@ rig issue set i-0gh6 --blocked-by login-method i-a6f3
 rig issue set i-0gh6 --label          # clears the labels
 rig issue set i-0gh6 --area=          # clears the area
 </code></pre>
-<p>It takes <code>--title</code>, <code>--priority</code>, and the same <code>--area</code>, <code>--parent</code>, <code>--feature</code>, <code>--blocked-by</code> and <code>--label</code> flags as <a href="#rig-issue-new"><code>new</code></a>. At least one flag is needed.</p>
+<p>It takes <code>--title</code>, <code>--priority</code>, and the same <code>--name</code>, <code>--area</code>, <code>--parent</code>, <code>--feature</code>, <code>--blocked-by</code> and <code>--label</code> flags as <a href="#rig-issue-new"><code>new</code></a>. At least one flag is needed.</p>
 <ul>
 <li>List flags (<code>--blocked-by</code>, <code>--label</code>) replace the whole list. Given with no values, they clear it.</li>
-<li><code>--area=</code>, <code>--parent=</code> and <code>--feature=</code>, with nothing after the <code>=</code>, clear the field.</li>
+<li><code>--name=</code>, <code>--area=</code>, <code>--parent=</code> and <code>--feature=</code>, with nothing after the <code>=</code>, clear the field.</li>
 <li>An issue cannot be its own parent or block itself, and no loop is allowed: <code>B</code> cannot get <code>A</code> as parent when <code>A</code> already has <code>B</code> above it, and <code>B</code> cannot be blocked by <code>A</code> when <code>A</code> already waits for <code>B</code>.</li>
 <li>Repeated labels and blockers are written once.</li>
 <li>Only the changed frontmatter values are rewritten; <code># comments</code> on those lines and the body stay. When a list written as <code>- item</code> lines is replaced, comments on the item lines go with it.</li>
@@ -1015,6 +1017,7 @@ The user picks a room, a day and a time, and gets a confirmation by email.
 <p>An issue file starts with this frontmatter:</p>
 <pre><code class="language-markdown">---
 id: i-0gh6
+name: "Login"
 title: "Add login"
 type: feature
 labels: ["auth"]
@@ -1034,6 +1037,8 @@ duplicate_of: null
 <tr><th>Field</th><th>Value</th></tr>
 </thead>
 <tbody>
+<tr><td><code>name</code></td><td>Optional: a very short name for people, up to 30 characters</td></tr>
+<tr><td><code>title</code></td><td>One line that says what the issue is</td></tr>
 <tr><td><code>type</code></td><td><code>task</code>, <code>bug</code> or <code>feature</code></td></tr>
 <tr><td><code>priority</code></td><td><code>high</code>, <code>medium</code> or <code>low</code></td></tr>
 <tr><td><code>area</code></td><td>Optional: the spec area the issue touches</td></tr>
@@ -1064,7 +1069,12 @@ duplicate_of: null
 </tbody>
 </table>
 </div>
-<p>Every type then has: Out of scope, Plan, Review, Comments. Review has a <strong>Symptom / cause / fix</strong> line for bugs, so solved bugs can be found by search.</p>
+<p>Every type then has: Out of scope, Plan, Review, Comments.</p>
+<ul>
+<li><strong>Plan:</strong> written when the issue starts. One <code>- [ ]</code> line per step, ticked when it is done, with notes indented under their step.</li>
+<li><strong>Review:</strong> filled when the issue moves to <code>in-review/</code>: the files changed and how, how to verify it, what differs from the plan, and the <code>spec/</code> files changed. Bugs also have a <strong>Symptom / cause / fix</strong> line, so solved bugs can be found by search.</li>
+<li><strong>Comments:</strong> questions, review feedback and decisions, oldest first. <a href="#rig-issue-comment"><code>rig issue comment</code></a> adds one under <code>### &lt;author&gt; · &lt;time&gt;</code>.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="note"><a class="header" href="#note">Note</a></h1>
 <p>A note file starts with this frontmatter:</p>
@@ -1190,6 +1200,7 @@ One line on what the feature is.
 <tr><th>Value</th><th>Rule</th></tr>
 </thead>
 <tbody>
+<tr><td>Issue name</td><td>One line, up to 30 characters; trimmed (<code>--name=</code> clears it). Need not be unique: link by ID</td></tr>
 <tr><td>Issue title, author, label, area; archive and reject reason</td><td>One line, not empty; trimmed (<code>--area=</code> clears the area)</td></tr>
 <tr><td>Roadmap names, descriptions, goals; milestone names</td><td>One line, not empty, not starting with <code>#</code> or <code>**&lt;field&gt;:**</code>; trimmed. A milestone cannot be named <code>None</code>, in any letter case</td></tr>
 <tr><td>Form question and choices (<code>add</code>, <code>edit</code>); form author</td><td>One line, not empty; trimmed</td></tr>

@@ -43,7 +43,7 @@ Build one issue at a time. If one is already in `in-progress/`, continue it from
    - Issues of the current roadmap phase (`rig map`) come first, then `high` priority before `medium` before `low`, then the oldest.
 2. Read only that issue, including `## Comments`. No command prints an issue: open its file.
 3. Clear blockers that are done. `--blocked-by` replaces the whole list, so give the ones that are left: `rig issue set <id> --blocked-by <remaining>`. If a blocker was archived, ask the user whether the issue still makes sense.
-   - The user approved the issue together with its blocker: do not wait for the blocker's review. Once it is in `in-review/`, take it out of `blocked_by`, comment `Built on <blocker id>, which is not approved yet`, and tell the user.
+   - The user approved the issue together with its blocker: do not wait for the blocker's review. Once it is in `in-review/`, take it out of `blocked_by`, comment `Built on <blocker id>, which is not approved yet`.
 4. `rig issue move <id> in-progress`. This fails while `blocked_by` is not empty.
 5. Write `## Plan`: `- [ ]` steps, each small enough to check, naming the files it touches. Read only the spec files the steps touch. If the issue has an `area`, read only that area's file in `spec/*/areas/`.
 6. If this is the first issue of its roadmap feature to start, set the feature, and its phase if needed, to `in-progress` (`rig skill roadmap`).
@@ -66,7 +66,7 @@ Only when every Plan step is ticked and every acceptance criterion (or `Done whe
    - **Decisions / deviations:** anything that differs from the Plan, and why.
    - **Spec changes:** each `spec/` file changed, and why. Write `None` if there were none: a fix that makes the code do what `spec/` or `PROJECT.md` already says changes no spec.
    - **Symptom / cause / fix:** bugs only. Quote the error exactly, so it can be found by search later.
-3. `rig issue move <id> in-review`, then tell the user it is ready for review and how to verify it.
+3. `rig issue move <id> in-review`, then report only `<id> (<name>) is in review`. How to verify it is in `## Review`, for when the user asks.
 
 ## 5. in-review → completed or back
 

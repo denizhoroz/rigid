@@ -1,9 +1,11 @@
 ---
 name: rigid-notes
-description: Use when the user hands over a link, file or pasted text to keep, when an issue or draft needs outside facts, or before running `rig note resource`.
+description: Use when the user asks for or implies research, hands over a link, file or pasted text to keep, when an issue or draft needs outside facts, or before running `rig note resource`.
 ---
 
-# Collecting resources
+# Research and resources
+
+Research always ends up in notes, even when the user only asked a question: one resource per outside source you used (steps 1 to 5), then one draft that sums them up (step 8). Answer in chat in a few lines and name the draft. Reading the project's own code or `spec/` is not research.
 
 A resource is a copy of outside research, frozen at the moment it was read: a web page, PDF, file or pasted text, with its source and date. It is reference, not instructions. `spec/` wins over it, and decisions about it go in forms, not in the note.
 
@@ -95,10 +97,11 @@ A resource is read only when something links to it, so link it where it is neede
 - From an issue in `backlog/`: add `[[<name>]]` to its Description (`What happened` in a bug). From an open issue past `backlog/`: `rig issue comment <id> "Research: [[<name>]]" --author agent`.
 - Never from `spec/`. `spec/` links only to `spec/`. Write the decided rule in `spec/` instead.
 
-## 8. Write a draft from resources
+## 8. Write the summary draft
 
-Conclusions drawn from resources go in a draft, not in the resource:
+Conclusions drawn from resources go in a draft in `notes/drafts/`, not in the resource. Research always gets one. If a draft on the topic exists, update it:
 
 1. `rig note draft <name>`, then fill `title`, `kind` (`guide`, `reference` or `note`), `summary` and `author: agent`.
 2. Link every resource it uses with `[[<name>]]` where the fact is used.
-3. When it is finished, `rig note promote <name>` moves it to `notes/permanent/`.
+3. Start the body with the answer, then the facts behind it, then what is still unknown.
+4. It stays a draft until the user asks to keep it: `rig note promote <name>` moves it to `notes/permanent/`.

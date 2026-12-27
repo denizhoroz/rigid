@@ -5,6 +5,7 @@ An issue file starts with this frontmatter:
 ```markdown
 ---
 id: i-0gh6
+name: "Login"
 title: "Add login"
 type: feature
 labels: ["auth"]
@@ -21,6 +22,8 @@ duplicate_of: null
 
 | Field | Value |
 |---|---|
+| `name` | Optional: a very short name for people, up to 30 characters |
+| `title` | One line that says what the issue is |
 | `type` | `task`, `bug` or `feature` |
 | `priority` | `high`, `medium` or `low` |
 | `area` | Optional: the spec area the issue touches |
@@ -44,4 +47,8 @@ The body sections depend on the type:
 | `bug` | What happened, Expected, Steps to reproduce, Logs |
 | `task` | Description, Done when |
 
-Every type then has: Out of scope, Plan, Review, Comments. Review has a **Symptom / cause / fix** line for bugs, so solved bugs can be found by search.
+Every type then has: Out of scope, Plan, Review, Comments.
+
+- **Plan:** written when the issue starts. One `- [ ]` line per step, ticked when it is done, with notes indented under their step.
+- **Review:** filled when the issue moves to `in-review/`: the files changed and how, how to verify it, what differs from the plan, and the `spec/` files changed. Bugs also have a **Symptom / cause / fix** line, so solved bugs can be found by search.
+- **Comments:** questions, review feedback and decisions, oldest first. [`rig issue comment`](../cli/issue.md#rig-issue-comment) adds one under `### <author> · <time>`.

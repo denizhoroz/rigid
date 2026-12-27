@@ -46,7 +46,7 @@ Areas are product areas that users would name, like `auth` or `billing`, not lay
 - Write each rule as something that holds and can be checked: "A wrong password shows `Wrong email or password` and creates no session." Not: "The login handler calls `check_password`."
 - Name modules, components and entities. Leave out code, function names, line numbers and file paths, which change with every refactor.
 - Quote limits, messages and commands exactly.
-- Follow the portability rules in `.project/README.md`: no issue, form or roadmap IDs, no project history, and links only to other `spec/` files.
+- Keep the files portable, as `rig docs format/spec` says: no issue, form or roadmap IDs, no project history, and links only to other `spec/` files.
 
 ## 5. Existing spec, and code that may be wrong
 

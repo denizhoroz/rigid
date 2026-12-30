@@ -6,6 +6,7 @@ mod skills;
 mod templater;
 mod workspace;
 
+use std::io::Write as _;
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -30,7 +31,7 @@ fn main() -> ExitCode {
         // The reader stopped early, like `rig docs | head`: nothing is wrong.
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("rig: {e}");
+            let _ = writeln!(std::io::stderr().lock(), "rig: {e}");
             ExitCode::FAILURE
         }
     }

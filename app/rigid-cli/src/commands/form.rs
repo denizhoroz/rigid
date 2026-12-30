@@ -33,7 +33,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
                 ))
             })?;
             fs::write(&path, workspace::set_field(&text, "completed", value)?)?;
-            println!("Set completed: {value} in forms/{name}.md");
+            super::say(format_args!("Set completed: {value} in forms/{name}.md"))?;
             Ok(())
         }
         FormCommand::Delete { name } => delete(&project, &name),
@@ -48,7 +48,7 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             let number = questions(&text).iter().map(|q| q.number).max().unwrap_or(0) + 1;
             let block = templater::form_question(number, &question, &choices, &recommended)?;
             fs::write(&path, format!("{}\n\n{block}", text.trim_end()))?;
-            println!("Added question {number} to forms/{name}.md");
+            super::say(format_args!("Added question {number} to forms/{name}.md"))?;
             Ok(())
         }
         FormCommand::Edit {
@@ -102,9 +102,9 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             };
             let new_block = templater::form_question(number, title, &choices, &recommended)?;
             fs::write(&path, replace_section(&text, found.range, &new_block))?;
-            println!("Updated question {number} in forms/{name}.md");
+            super::say(format_args!("Updated question {number} in forms/{name}.md"))?;
             if found.answered {
-                println!("Cleared the answer to question {number}");
+                super::say(format_args!("Cleared the answer to question {number}"))?;
             }
             Ok(())
         }
@@ -117,7 +117,9 @@ pub fn run(command: FormCommand) -> io::Result<()> {
             let text = workspace::read(&path)?;
             let found = settled(&text, &name, number, discard_answer, "removing it")?;
             fs::write(&path, replace_section(&text, found.range, ""))?;
-            println!("Removed question {number} from forms/{name}.md");
+            super::say(format_args!(
+                "Removed question {number} from forms/{name}.md"
+            ))?;
             Ok(())
         }
     }
@@ -243,7 +245,7 @@ fn create(project: &Path, name: &str, context: &str, author: &str) -> io::Result
         .create_new(true)
         .open(&path)?
         .write_all(text.as_bytes())?;
-    println!("Created forms/{name}.md");
+    super::say(format_args!("Created forms/{name}.md"))?;
     Ok(())
 }
 
@@ -330,7 +332,7 @@ fn list(project: &Path) -> io::Result<()> {
         rows.push((workspace::stem(&path), status));
     }
     if rows.is_empty() {
-        println!("No forms.");
+        super::say(format_args!("No forms."))?;
     }
     let mut out = io::stdout().lock();
     let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
@@ -359,9 +361,11 @@ fn completed(text: &str) -> Result<bool, String> {
 /// Deletes the form, then removes it from `blocked_by` in every open issue.
 fn delete(project: &Path, name: &str) -> io::Result<()> {
     let (name, path) = find(project, name)?;
+    // Unblock first: if a write fails, the form is still there to try again.
+    unblock(project, &name)?;
     fs::remove_file(path)?;
-    println!("Deleted forms/{name}.md");
-    unblock(project, &name)
+    super::say(format_args!("Deleted forms/{name}.md"))?;
+    Ok(())
 }
 
 /// Removes `name`, a form or an issue ID, from `blocked_by` in every open issue. Completed and
@@ -376,12 +380,12 @@ pub(super) fn unblock(project: &Path, name: &str) -> io::Result<()> {
             match updated {
                 Ok(Some(updated)) => {
                     fs::write(&path, updated)?;
-                    println!("Unblocked {relative}");
+                    super::say(format_args!("Unblocked {relative}"))?;
                 }
                 Ok(None) => {}
-                Err(e) => {
-                    eprintln!("rig: warning: skipped {relative}, so {name} may still block it: {e}")
-                }
+                Err(e) => super::warn(format_args!(
+                    "rig: warning: skipped {relative}, so {name} may still block it: {e}"
+                ))?,
             }
         }
     }

@@ -75,7 +75,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
                 .create_new(true)
                 .open(&path)?
                 .write_all(text.as_bytes())?;
-            println!("Created {id} in issues/backlog/");
+            super::say(format_args!("Created {id} in issues/backlog/"))?;
         }
         IssueCommand::List {
             status,
@@ -109,7 +109,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
                 return Err(invalid("nothing to change; give at least one flag"));
             }
             fs::write(&path, apply(&project, &id, text, &fields)?)?;
-            println!("Updated {id}");
+            super::say(format_args!("Updated {id}"))?;
         }
         IssueCommand::Move {
             status: IssueStatus::Completed,
@@ -132,9 +132,9 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
         },
         IssueCommand::Approve { id } => {
             let path = in_review(&project, &id)?;
-            relocate(&project, &id, &path, IssueStatus::Completed)?;
-            println!("Approved {id}: in-review → completed");
             super::form::unblock(&project, &id)?;
+            relocate(&project, &id, &path, IssueStatus::Completed)?;
+            super::say(format_args!("Approved {id}: in-review → completed"))?;
         }
         IssueCommand::Reject { id, reason } => {
             let reason = one_line("reason", &reason)?;
@@ -147,7 +147,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             );
             fs::write(&path, text)?;
             relocate(&project, &id, &path, IssueStatus::InProgress)?;
-            println!("Rejected {id}: in-review → in-progress");
+            super::say(format_args!("Rejected {id}: in-review → in-progress"))?;
         }
         IssueCommand::Archive {
             id,
@@ -169,7 +169,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             let text = with_comment(&text, "rig", &format!("Archived: {reason}"));
             fs::write(&path, text)?;
             relocate(&project, &id, &path, IssueStatus::Archived)?;
-            println!("Archived {id}");
+            super::say(format_args!("Archived {id}"))?;
         }
         IssueCommand::Comment { id, text, author } => {
             let author = one_line("author", &author)?;
@@ -180,7 +180,7 @@ pub fn run(command: IssueCommand) -> io::Result<()> {
             let path = editable(&project, &id)?;
             let updated = with_comment(&workspace::read(&path)?, author, &text);
             fs::write(&path, updated)?;
-            println!("Commented on {id}");
+            super::say(format_args!("Commented on {id}"))?;
         }
     }
     Ok(())
@@ -243,7 +243,7 @@ fn list(
         rows.extend(found.into_iter().map(|(_, row)| row));
     }
     if rows.is_empty() {
-        println!("No issues.");
+        super::say(format_args!("No issues."))?;
     }
     let mut out = io::stdout().lock();
     for row in rows {
@@ -296,7 +296,7 @@ fn move_issue(project: &Path, id: &str, to: IssueStatus) -> io::Result<()> {
         )));
     }
     relocate(project, id, &path, to)?;
-    println!("Moved {id}: {} → {}", name(from), name(to));
+    super::say(format_args!("Moved {id}: {} → {}", name(from), name(to)))?;
     Ok(())
 }
 
@@ -314,7 +314,7 @@ fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io:
                 Ok(meta) => meta,
                 // Its feature cannot be read, so it is named in case it is one of these.
                 Err(e) => {
-                    println!("Skipped {id}: {e}");
+                    super::say(format_args!("Skipped {id}: {e}"))?;
                     continue;
                 }
             };
@@ -324,7 +324,7 @@ fn move_feature(project: &Path, feature: (usize, usize), to: IssueStatus) -> io:
             matched += 1;
             match move_issue(project, &id, to) {
                 Ok(()) => moved += 1,
-                Err(e) => println!("Skipped {id}: {e}"),
+                Err(e) => super::say(format_args!("Skipped {id}: {e}"))?,
             }
         }
     }

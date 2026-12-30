@@ -91,11 +91,11 @@ pub fn run(agent: Option<Vec<AgentFile>>) -> io::Result<()> {
     }
     let agents = choose(&root, agent)?;
     let created = create(&root, &agents)?;
-    println!(
+    super::say(format_args!(
         "Created .project/ ({} files, {} skipped)",
         created.files, created.skipped
-    );
-    report(&created);
+    ))?;
+    report(&created)?;
     Ok(())
 }
 
@@ -111,18 +111,19 @@ fn already_there(root: &Path) -> io::Error {
 }
 
 /// Prints what [`create`] did to each agent file, beyond creating it.
-pub fn report(created: &Created) {
+pub fn report(created: &Created) -> io::Result<()> {
     for (file, what) in &created.agents {
         match what {
-            AgentsMd::Added => println!("Added the rigid block to {file}"),
-            AgentsMd::Replaced => println!("Updated the rigid block in {file}"),
-            AgentsMd::Broken => eprintln!(
+            AgentsMd::Added => super::say(format_args!("Added the rigid block to {file}"))?,
+            AgentsMd::Replaced => super::say(format_args!("Updated the rigid block in {file}"))?,
+            AgentsMd::Broken => super::warn(format_args!(
                 "rig: warning: {file} has {START} or {END} without the other, so it was left \
                  alone; fix the markers or add the block by hand"
-            ),
+            ))?,
             AgentsMd::Created | AgentsMd::Unchanged => {}
         }
     }
+    Ok(())
 }
 
 /// The agent files for the workspace at `root`: the `--agent` list if given; else, in a

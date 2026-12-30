@@ -246,13 +246,31 @@ pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
     let mut found = false;
     let mut in_frontmatter = false;
     let mut in_old_value = false;
+    let mut pending_blank = String::new();
     for (index, line) in text.split_inclusive('\n').enumerate() {
         if line.trim_end() == "---" {
             in_frontmatter = index == 0;
         }
-        in_old_value &= line.starts_with([' ', '\t', ']']) || line.starts_with("- ");
-        if in_old_value && !line.trim_start().starts_with('#') {
-            continue;
+        if in_old_value {
+            if line.trim().is_empty() {
+                pending_blank.push_str(line);
+                continue;
+            }
+            let comment = line.trim_start().starts_with('#');
+            let continues = line.starts_with([' ', '\t', ']']) || line.starts_with("- ");
+            if comment || continues {
+                if comment {
+                    updated.push_str(&pending_blank);
+                    pending_blank.clear();
+                    updated.push_str(line);
+                } else {
+                    pending_blank.clear();
+                }
+                continue;
+            }
+            updated.push_str(&pending_blank);
+            pending_blank.clear();
+            in_old_value = false;
         }
         let rest = line
             .strip_prefix(key)
@@ -267,6 +285,7 @@ pub fn set_field(text: &str, key: &str, value: &str) -> io::Result<String> {
             None => updated.push_str(line),
         }
     }
+    updated.push_str(&pending_blank);
     if !found {
         let newline = if text.starts_with("---\r\n") {
             "\r\n"
@@ -344,7 +363,12 @@ mod tests {
 
     #[test]
     fn set_field_replaces_a_value_that_spans_lines() {
-        for old in ["\n  - a\n  - b\n", "\n- a\n- b\n", " [a,\n  b]\n"] {
+        for old in [
+            "\n  - a\n  - b\n",
+            "\n- a\n- b\n",
+            " [a,\n  b]\n",
+            "\n  - a\n\n  - b\n",
+        ] {
             let text = format!("---\nlabels:{old}area: null\n---\n- body\n");
             assert_eq!(
                 set_field(&text, "labels", "[x]").unwrap(),
@@ -352,5 +376,15 @@ mod tests {
                 "{old:?}"
             );
         }
+        let commented = "---\nlabels:\n  - a\n# note\n  - b\narea: null\n---\n";
+        assert_eq!(
+            set_field(commented, "labels", "[x]").unwrap(),
+            "---\nlabels: [x]\n# note\narea: null\n---\n"
+        );
+        let spaced = "---\ntitle: old\n\narea: null\n---\n";
+        assert_eq!(
+            set_field(spaced, "title", "\"new\"").unwrap(),
+            "---\ntitle: \"new\"\n\narea: null\n---\n"
+        );
     }
 }

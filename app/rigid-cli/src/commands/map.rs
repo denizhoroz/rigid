@@ -22,9 +22,9 @@ pub fn run(command: Option<MapCommand>) -> io::Result<()> {
     let mut text = map.lines.join(map.newline);
     text.push_str(map.newline);
     fs::write(&path, text)?;
-    println!("{message}");
+    super::say(format_args!("{message}"))?;
     for name in reached {
-        println!("Milestone reached: {name}");
+        super::say(format_args!("Milestone reached: {name}"))?;
     }
     Ok(())
 }

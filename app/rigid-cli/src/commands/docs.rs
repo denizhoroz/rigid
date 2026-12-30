@@ -133,7 +133,7 @@ fn open_book() -> io::Result<()> {
             "this rig was built without the HTML book; run `mdbook build rigid-docs`, then build rig",
         ));
     }
-    let dir = std::env::temp_dir().join(format!("rigid-docs-{}", env!("CARGO_PKG_VERSION")));
+    let dir = create_book_dir()?;
     write_book(&dir)?;
     let index = dir.join("index.html");
     let opened = if cfg!(windows) {
@@ -149,14 +149,30 @@ fn open_book() -> io::Result<()> {
         Command::new("xdg-open").arg(&index).status()
     };
     match opened {
-        Ok(status) if status.success() => println!("Opened {}", index.display()),
+        Ok(status) if status.success() => super::say(format_args!("Opened {}", index.display()))?,
         // No browser to open: the book is still written, so print where it is.
-        _ => println!(
+        _ => super::say(format_args!(
             "Could not open a browser; open {} yourself",
             index.display()
-        ),
+        ))?,
     }
     Ok(())
+}
+
+/// Creates a fresh, unique folder for this run, so another local user cannot plant links in it.
+fn create_book_dir() -> io::Result<std::path::PathBuf> {
+    use std::hash::{BuildHasher, Hasher, RandomState};
+    loop {
+        // RandomState has fresh random keys in each process, so the suffix is unpredictable.
+        let n = RandomState::new().build_hasher().finish();
+        let dir =
+            std::env::temp_dir().join(format!("rigid-docs-{}-{n:016x}", env!("CARGO_PKG_VERSION")));
+        match fs::create_dir(&dir) {
+            Ok(()) => return Ok(dir),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// Writes every file of the book under `dir`.
@@ -263,6 +279,16 @@ mod tests {
             assert_eq!(fs::read(dir.join(path)).unwrap(), bytes, "{path}");
         }
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn each_book_dir_is_fresh() {
+        let first = create_book_dir().unwrap();
+        let second = create_book_dir().unwrap();
+        assert_ne!(first, second);
+        assert!(first.is_dir() && second.is_dir());
+        fs::remove_dir_all(first).unwrap();
+        fs::remove_dir_all(second).unwrap();
     }
 
     #[test]

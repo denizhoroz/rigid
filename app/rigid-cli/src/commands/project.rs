@@ -30,18 +30,18 @@ pub fn run(command: ProjectCommand) -> io::Result<()> {
         .project_synced;
     match command {
         ProjectCommand::Status => {
-            println!(
+            super::say(format_args!(
                 "PROJECT.md: {}",
                 match synced {
                     None => "never synced",
                     Some(old) if old == hash => "in sync",
                     Some(_) => "changed since the last sync",
                 }
-            );
+            ))?;
         }
         ProjectCommand::Sync => {
             fs::write(&config_path, set_synced(&config, &hash))?;
-            println!("Synced PROJECT.md");
+            super::say(format_args!("Synced PROJECT.md"))?;
         }
     }
     Ok(())

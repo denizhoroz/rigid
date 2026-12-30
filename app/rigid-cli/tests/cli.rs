@@ -1787,6 +1787,56 @@ fn an_issue_in_two_folders_is_never_overwritten() {
 }
 
 #[test]
+fn a_failed_unblock_leaves_the_form_and_approval_untouched() {
+    let dir = fresh_dir("unblock-order");
+    ok(rig(&dir, &["init"]));
+    ok(rig(
+        &dir,
+        &["form", "new", "f", "--context", "c", "--author", "a"],
+    ));
+    let blocked = new_task(&dir, &["--blocked-by", "f"]);
+    let path = dir.join(format!(".project/issues/backlog/{blocked}.md"));
+    let writable = fs::metadata(&path).unwrap().permissions();
+    let mut readonly = writable.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&path, readonly).unwrap();
+    if fs::OpenOptions::new().write(true).open(&path).is_err() {
+        failed(rig(&dir, &["form", "delete", "f"]));
+        assert!(
+            dir.join(".project/forms/f.md").is_file(),
+            "the form stays when unblocking fails"
+        );
+        fs::set_permissions(&path, writable.clone()).unwrap();
+    }
+    fs::set_permissions(&path, writable).unwrap();
+    ok(rig(&dir, &["form", "delete", "f"]));
+
+    let blocker = new_task(&dir, &[]);
+    let waiting = new_task(&dir, &["--blocked-by", &blocker]);
+    for step in ["todo", "in-progress", "in-review"] {
+        ok(rig(&dir, &["issue", "move", &blocker, step]));
+    }
+    let wait_path = dir.join(format!(".project/issues/backlog/{waiting}.md"));
+    let writable = fs::metadata(&wait_path).unwrap().permissions();
+    let mut readonly = writable.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&wait_path, readonly).unwrap();
+    if fs::OpenOptions::new().write(true).open(&wait_path).is_err() {
+        failed(rig(&dir, &["issue", "approve", &blocker]));
+        assert!(
+            dir.join(format!(".project/issues/in-review/{blocker}.md"))
+                .is_file(),
+            "the issue stays in review when unblocking fails"
+        );
+        fs::set_permissions(&wait_path, writable.clone()).unwrap();
+    }
+    fs::set_permissions(&wait_path, writable).unwrap();
+    ok(rig(&dir, &["issue", "approve", &blocker]));
+    let text = fs::read_to_string(&wait_path).unwrap();
+    assert!(text.contains("blocked_by: []\n"), "{text}");
+}
+
+#[test]
 fn deleting_a_form_leaves_archived_issues_alone() {
     let dir = fresh_dir("form-archived");
     ok(rig(&dir, &["init"]));
@@ -1847,6 +1897,53 @@ fn lists_stop_quietly_when_the_reader_closes_the_pipe() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+
+    let empty = fresh_dir("closed-pipe-empty");
+    ok(rig(&empty, &["init"]));
+    for args in [
+        &["issue", "list"][..],
+        &["form", "list"],
+        &["note", "list"],
+        &["note", "draft", "x"],
+    ] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = Command::new(env!("CARGO_BIN_EXE_rig"))
+            .args(args)
+            .current_dir(&empty)
+            .stdout(writer)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    assert!(empty.join(".project/notes/drafts/x.md").is_file());
+
+    ok(rig(
+        &empty,
+        &["form", "new", "f", "--context", "c", "--author", "a"],
+    ));
+    let blocked = new_task(&empty, &["--blocked-by", "f"]);
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let output = Command::new(env!("CARGO_BIN_EXE_rig"))
+        .args(["form", "delete", "f"])
+        .current_dir(&empty)
+        .stdout(writer)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(!empty.join(".project/forms/f.md").exists());
+    let text =
+        fs::read_to_string(empty.join(format!(".project/issues/backlog/{blocked}.md"))).unwrap();
+    assert!(text.contains("blocked_by: []\n"), "{text}");
 }
 
 #[test]

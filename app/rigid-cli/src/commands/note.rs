@@ -71,7 +71,7 @@ fn list(project: &Path, folders: &[&str]) -> io::Result<()> {
         }
     }
     if rows.is_empty() {
-        println!("No notes.");
+        super::say(format_args!("No notes."))?;
     }
     let mut out = io::stdout().lock();
     let width = rows.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
@@ -96,7 +96,7 @@ fn create(project: &Path, name: &str, folder: &str) -> io::Result<()> {
         .create_new(true)
         .open(&path)?
         .write_all(text.as_bytes())?;
-    println!("Created {relative}");
+    super::say(format_args!("Created {relative}"))?;
     Ok(())
 }
 
@@ -131,7 +131,7 @@ fn promote(project: &Path, name: &str) -> io::Result<()> {
     // Git does not keep empty folders, so a fresh clone may not have it.
     fs::create_dir_all(permanent)?;
     fs::rename(&from, &to)?;
-    println!("Promoted {name} to notes/permanent/");
+    super::say(format_args!("Promoted {name} to notes/permanent/"))?;
     Ok(())
 }
 
@@ -165,7 +165,10 @@ fn delete(project: &Path, name: &str) -> io::Result<()> {
     };
     let name = workspace::stem(path);
     fs::remove_file(path)?;
-    println!("Deleted {}", workspace::relative_path(project, path));
+    super::say(format_args!(
+        "Deleted {}",
+        workspace::relative_path(project, path)
+    ))?;
 
     let mut linking = Vec::new();
     for file in workspace::md_files_deep(project)? {
@@ -173,15 +176,15 @@ fn delete(project: &Path, name: &str) -> io::Result<()> {
         match fs::read_to_string(&file) {
             Ok(text) if links_to(&text, &name) => linking.push(relative),
             Ok(_) => {}
-            Err(e) => eprintln!(
+            Err(e) => super::warn(format_args!(
                 "rig: warning: skipped {relative}, so it may still link to [[{name}]]: {e}"
-            ),
+            ))?,
         }
     }
     if !linking.is_empty() {
-        println!("These files still link to [[{name}]]:");
+        super::say(format_args!("These files still link to [[{name}]]:"))?;
         for file in linking {
-            println!("  {file}");
+            super::say(format_args!("  {file}"))?;
         }
     }
     Ok(())

@@ -47,7 +47,11 @@ pub fn run(name: &str, path: Option<&Path>, agent: Option<Vec<AgentFile>>) -> io
         _ => e,
     })?;
     let created = init::create(path, &agents)?;
-    println!("Created {} ({} files)", path.display(), created.files);
+    super::say(format_args!(
+        "Created {} ({} files)",
+        path.display(),
+        created.files
+    ))?;
     Ok(())
 }
 

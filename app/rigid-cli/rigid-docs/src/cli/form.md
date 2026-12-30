@@ -187,8 +187,8 @@ The `delete` subcommand deletes a form and removes its name from `blocked_by` in
 
 ```bash
 rig form delete login-method
-# Deleted forms/login-method.md
 # Unblocked issues/todo/i-0gh6.md
+# Deleted forms/login-method.md
 ```
 
 Delete a form only when no question is left to ask and its answers are applied (written into `spec/`, the roadmap or issues); the CLI does not check this.

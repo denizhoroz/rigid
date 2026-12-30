@@ -5,36 +5,34 @@
 - [X]  README.md
 - [X]  PROJECT.md
 - [X]  ROADMAP.md
-- [ ]  SKILL.md
+- [X]  SKILL.md
 - [X]  spec/
 
-  - [ ]  design/
-    - [ ]  DESIGN.md
-    - [ ]  MODEL.md
-    - [ ]  areas/
-  - [ ]  architecture/
-    - [ ]  ARCHITECTURE.md
-    - [ ]  CONVENTIONS.md
-    - [ ]  MODEL.md
-    - [ ]  areas/
-  - [ ]  behavior/
-    - [ ]  BEHAVIOR.md
-    - [ ]  MODEL.md
-    - [ ]  areas/
+  - [X]  design/
+    - [X]  DESIGN.md
+    - [X]  MODEL.md
+    - [X]  areas/
+  - [X]  architecture/
+    - [X]  ARCHITECTURE.md
+    - [X]  CONVENTIONS.md
+    - [X]  MODEL.md
+    - [X]  areas/
+  - [X]  behavior/
+    - [X]  BEHAVIOR.md
+    - [X]  MODEL.md
+    - [X]  areas/
 - [X]  issues/
-
-  - [ ]  backlog/
-  - [ ]  todo/
-  - [ ]  in-progress/
-  - [ ]  in-review/
-  - [ ]  completed/
-  - [ ]  archived/
-- [X]  docs/
-
-  - [ ]  resources/
-  - [ ]  drafts/
-  - [ ]  permanent/
-  - [ ]  assets/
+  - [X]  backlog/
+  - [X]  todo/
+  - [X]  in-progress/
+  - [X]  in-review/
+  - [X]  completed/
+  - [X]  archived/
+- [X]  notes/
+  - [X]  resources/
+  - [X]  drafts/
+  - [X]  permanent/
+  - [X]  assets/
 - [X]  forms/
 
 ---
